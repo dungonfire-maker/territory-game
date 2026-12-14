@@ -1,0 +1,1356 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+    <meta name="color-scheme" content="light dark" />
+    <link rel="icon" href="data:," />
+    <title>Territory Game</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link href="https://fonts.googleapis.com/css2?family=Baloo+2:wght@600;700;800&family=Nunito:wght@500;700;800;900&display=swap" rel="stylesheet" />
+    <style>
+      * { box-sizing: border-box; }
+      [hidden] { display: none !important; }
+      :root {
+        color-scheme: light dark;
+        --bg: #dfeef7;
+        --card: #ffffff;
+        --card-2: #eef6fb;
+        --text: #14263f;
+        --muted: #55708c;
+        --line: #c3d9e8;
+        --ocean-1: #2a7fb8;
+        --ocean-2: #144a73;
+        --shadow: 0 10px 28px rgba(20, 58, 92, .16);
+        --btn: #1d6fd1;
+        --btn-text: #ffffff;
+      }
+      @media (prefers-color-scheme: dark) {
+        :root {
+          --bg: #0a1728;
+          --card: #12263f;
+          --card-2: #0e2036;
+          --text: #eef5ff;
+          --muted: #a8c2da;
+          --line: #274763;
+          --shadow: 0 10px 28px rgba(0, 0, 0, .4);
+          --btn: #2f8ff0;
+        }
+      }
+      html { -webkit-text-size-adjust: 100%; }
+      body {
+        margin: 0;
+        font-family: "Nunito", system-ui, -apple-system, "Segoe UI", sans-serif;
+        background: var(--bg);
+        color: var(--text);
+        padding-bottom: max(env(safe-area-inset-bottom, 0px), var(--bottom-padding, 0px));
+      }
+      button, select, input { font: inherit; }
+      button { cursor: pointer; }
+      button:disabled { cursor: not-allowed; opacity: .55; }
+      :focus-visible { outline: 3px solid #ffb020; outline-offset: 2px; }
+
+      .wrap { max-width: 1220px; margin: 0 auto; padding: 16px 16px 28px; }
+
+      .topbar {
+        display: flex; flex-wrap: wrap; align-items: flex-end; gap: 12px 20px;
+        margin-bottom: 12px;
+      }
+      .topbar .titles { flex: 1 1 280px; min-width: 0; }
+      h1 {
+        font-family: "Baloo 2", "Nunito", sans-serif;
+        font-size: clamp(28px, 5vw, 40px); line-height: 1.05; margin: 0;
+        letter-spacing: .2px;
+      }
+      .subtitle { margin: 4px 0 0; color: var(--muted); font-weight: 700; font-size: 15px; }
+      .top-controls { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
+      .top-controls label { font-size: 13px; font-weight: 800; color: var(--muted); }
+      select, .name-input {
+        min-height: 44px; border: 2px solid var(--line); border-radius: 12px;
+        background: var(--card); color: var(--text); padding: 8px 10px; font-weight: 800;
+      }
+      .btn {
+        min-height: 44px; border: 0; border-radius: 12px; padding: 10px 16px;
+        background: var(--card); color: var(--text); font-weight: 900;
+        box-shadow: inset 0 0 0 2px var(--line);
+      }
+      .btn:hover:not(:disabled) { filter: brightness(1.04); }
+      .btn.primary { background: var(--btn); color: var(--btn-text); box-shadow: 0 4px 0 rgba(0,0,0,.25); }
+      .btn.primary:active:not(:disabled) { transform: translateY(2px); box-shadow: 0 2px 0 rgba(0,0,0,.25); }
+      .btn.danger { background: #e5484d; color: #fff; box-shadow: 0 4px 0 rgba(0,0,0,.25); }
+      .btn.gold { background: #ffb020; color: #3a2700; box-shadow: 0 4px 0 rgba(0,0,0,.25); }
+
+      .status {
+        display: flex; align-items: center; gap: 12px;
+        border-radius: 16px; padding: 12px 16px; margin-bottom: 12px;
+        background: #1d6fd1; color: #fff; box-shadow: var(--shadow);
+        transition: background .3s;
+      }
+      .status .round {
+        flex: 0 0 auto; background: rgba(255,255,255,.22); border-radius: 999px;
+        padding: 4px 12px; font-weight: 900; font-size: 13px; white-space: nowrap;
+      }
+      .status p { margin: 0; font-weight: 800; font-size: clamp(15px, 2.6vw, 18px); line-height: 1.3; }
+
+      .mini-board { display: none; }
+
+      .layout {
+        display: grid; grid-template-columns: minmax(0, 1fr) 360px;
+        gap: 16px; align-items: start;
+      }
+      .card {
+        background: var(--card); border: 2px solid var(--line);
+        border-radius: 20px; box-shadow: var(--shadow);
+      }
+      .map-card { padding: 12px; position: relative; }
+      .map-wrap { position: relative; border-radius: 14px; overflow: hidden; }
+      svg.map { display: block; width: 100%; height: auto; }
+      .territory { cursor: pointer; }
+      .territory .land {
+        stroke: #0d3555; stroke-width: 2.5; stroke-linejoin: round;
+        transition: filter .15s;
+      }
+      .territory:hover .land { filter: brightness(1.12); }
+      .territory.selected .land { stroke: #ffffff; stroke-width: 5; }
+      .territory.targetable .land {
+        stroke: #ffe45e; stroke-width: 4.5; stroke-dasharray: 9 6;
+        animation: march 1s linear infinite;
+      }
+      .territory.fighter-a .land { stroke: #ffffff; stroke-width: 5; }
+      .territory.fighter-d .land { stroke: #ff3b30; stroke-width: 5; }
+      @keyframes march { to { stroke-dashoffset: -30; } }
+      .land-name {
+        font-family: "Baloo 2", sans-serif; font-weight: 700; font-size: 15px;
+        fill: #ffffff; text-anchor: middle; pointer-events: none;
+        paint-order: stroke; stroke: rgba(8, 30, 52, .75); stroke-width: 3.5px; stroke-linejoin: round;
+      }
+      .troop-badge { fill: #0d2440; stroke: #ffffff; stroke-width: 2.5; pointer-events: none; }
+      .troop-count {
+        font-family: "Baloo 2", sans-serif; font-weight: 800; font-size: 17px;
+        fill: #ffffff; text-anchor: middle; dominant-baseline: central; pointer-events: none;
+      }
+      .capital-star {
+        font-size: 17px; fill: #ffd94d; text-anchor: middle; pointer-events: none;
+        paint-order: stroke; stroke: rgba(8, 30, 52, .8); stroke-width: 3px;
+      }
+      .region-line { stroke: rgba(255,255,255,.85); stroke-width: 3.5; stroke-dasharray: 2 9; stroke-linecap: round; pointer-events: none; }
+      .wave { fill: none; stroke: rgba(255,255,255,.28); stroke-width: 3; stroke-linecap: round; pointer-events: none; }
+
+      .region-legend {
+        display: flex; flex-wrap: wrap; gap: 8px; margin-top: 12px;
+      }
+      .region-chip {
+        flex: 1 1 150px; background: var(--card-2); border: 2px solid var(--line);
+        border-radius: 12px; padding: 8px 12px; font-size: 13px; font-weight: 800;
+      }
+      .region-chip .bonus { color: var(--muted); font-weight: 700; }
+      .region-chip .owner { display: flex; align-items: center; gap: 6px; margin-top: 2px; }
+      .dot { width: 12px; height: 12px; border-radius: 50%; flex: 0 0 auto; box-shadow: inset 0 0 0 2px rgba(0,0,0,.18); }
+
+      /* Battle panel */
+      .battle {
+        position: absolute; left: 10px; right: 10px; bottom: 10px; z-index: 6;
+        background: rgba(10, 28, 48, .96); color: #fff; border-radius: 16px;
+        border: 2px solid rgba(255,255,255,.35); padding: 12px 14px;
+        box-shadow: 0 14px 34px rgba(0,0,0,.45);
+      }
+      .battle[hidden] { display: none; }
+      .battle h2 {
+        font-family: "Baloo 2", sans-serif; margin: 0 0 2px; font-size: 19px; line-height: 1.2;
+      }
+      .battle .vs { margin: 0; color: #bcd7ee; font-weight: 700; font-size: 14px; }
+      .dice-row { display: flex; flex-wrap: wrap; gap: 14px 26px; margin: 10px 0 4px; align-items: center; }
+      .dice-side { display: flex; align-items: center; gap: 8px; }
+      .dice-side .who { font-size: 12px; font-weight: 900; text-transform: uppercase; letter-spacing: .6px; color: #bcd7ee; }
+      .die {
+        width: 40px; height: 40px; border-radius: 9px; background: #fff; position: relative;
+        box-shadow: 0 3px 0 rgba(0,0,0,.35); flex: 0 0 auto;
+      }
+      .die.defender { background: #ffd9d9; }
+      .die .pip {
+        position: absolute; width: 8px; height: 8px; border-radius: 50%;
+        background: #14263f; transform: translate(-50%, -50%);
+      }
+      .die.defender .pip { background: #8f1d22; }
+      .die.rolling { animation: shake .3s ease-in-out; }
+      @keyframes shake {
+        0%, 100% { transform: rotate(0); }
+        25% { transform: rotate(-9deg) translateY(-3px); }
+        60% { transform: rotate(8deg); }
+      }
+      .battle .result { margin: 6px 0 0; font-weight: 800; font-size: 15px; line-height: 1.35; min-height: 20px; }
+      .battle .actions { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 10px; }
+      .battle .actions .btn { flex: 1 1 auto; }
+      .move-row { display: flex; align-items: center; gap: 12px; margin-top: 10px; flex-wrap: wrap; }
+      .move-row input[type="range"] { flex: 1 1 160px; min-height: 44px; accent-color: #ffb020; }
+      .move-row .move-num {
+        font-family: "Baloo 2", sans-serif; font-size: 24px; font-weight: 800;
+        background: rgba(255,255,255,.15); border-radius: 10px; padding: 2px 14px;
+      }
+
+      .end-overlay {
+        position: absolute; inset: 0; z-index: 8; display: flex;
+        align-items: center; justify-content: center; padding: 18px;
+        background: rgba(7, 22, 40, .78);
+      }
+      .end-overlay[hidden] { display: none; }
+      .end-box {
+        background: var(--card); color: var(--text); border-radius: 20px;
+        padding: 24px; max-width: 420px; width: 100%; text-align: center;
+        box-shadow: var(--shadow);
+      }
+      .end-box .big { font-size: 52px; line-height: 1; }
+      .end-box h2 { font-family: "Baloo 2", sans-serif; font-size: 32px; margin: 8px 0 6px; }
+      .end-box p { margin: 0 0 16px; color: var(--muted); font-weight: 700; line-height: 1.45; }
+      .end-box .btn { width: 100%; font-size: 17px; padding: 14px; }
+
+      aside { display: flex; flex-direction: column; gap: 16px; min-width: 0; }
+      .side-card { padding: 16px; }
+      .side-card h2 {
+        font-family: "Baloo 2", sans-serif; margin: 0 0 4px; font-size: 22px; line-height: 1.15;
+      }
+      .side-card .hint { margin: 0 0 12px; color: var(--muted); font-weight: 700; font-size: 14px; line-height: 1.4; }
+
+      .board-row {
+        display: grid; grid-template-columns: 30px 14px minmax(0, 1fr) auto;
+        align-items: center; gap: 9px; padding: 9px 10px; border-radius: 12px;
+      }
+      .board-row + .board-row { margin-top: 4px; }
+      .board-row.leader { background: var(--card-2); box-shadow: inset 0 0 0 2px #ffb020; }
+      .board-row.dead { opacity: .5; }
+      .board-row .rank { font-family: "Baloo 2", sans-serif; font-size: 19px; font-weight: 800; text-align: center; }
+      .board-row .who { min-width: 0; }
+      .board-row .name { font-weight: 900; font-size: 15px; line-height: 1.25; }
+      .board-row .bar { height: 8px; border-radius: 99px; background: var(--line); margin-top: 4px; overflow: hidden; }
+      .board-row .bar i { display: block; height: 100%; border-radius: 99px; transition: width .5s ease; }
+      .board-row .nums { text-align: right; font-weight: 900; font-size: 15px; line-height: 1.25; white-space: nowrap; }
+      .board-row .nums small { display: block; color: var(--muted); font-weight: 700; font-size: 12px; }
+      .crown { color: #f5a400; }
+      .you-tag {
+        background: #1d6fd1; color: #fff; font-size: 11px; font-weight: 900;
+        border-radius: 99px; padding: 1px 8px; vertical-align: 2px; margin-left: 4px;
+      }
+
+      .stats-row {
+        display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; margin-top: 12px;
+      }
+      .stat { background: var(--card-2); border-radius: 12px; padding: 8px 6px; text-align: center; }
+      .stat b { display: block; font-family: "Baloo 2", sans-serif; font-size: 20px; line-height: 1.1; }
+      .stat span { font-size: 11.5px; font-weight: 800; color: var(--muted); }
+
+      .name-row { display: flex; gap: 8px; align-items: center; margin-bottom: 12px; }
+      .name-row label { font-weight: 900; font-size: 14px; flex: 0 0 auto; }
+      .name-input { flex: 1 1 auto; min-width: 0; }
+      .phase-line { font-weight: 800; line-height: 1.45; margin: 0 0 12px; }
+      .phase-line .big-num { font-family: "Baloo 2", sans-serif; font-size: 22px; color: var(--btn); }
+      .controls .btn.primary { width: 100%; font-size: 17px; padding: 14px; }
+      .toggle-row { display: flex; gap: 8px; margin-top: 10px; }
+      .toggle-row .btn { flex: 1; font-size: 14px; }
+
+      details.how { margin-top: 14px; border-top: 2px solid var(--line); padding-top: 10px; }
+      details.how summary {
+        cursor: pointer; font-weight: 900; min-height: 36px; display: flex; align-items: center;
+      }
+      details.how ol { margin: 8px 0 4px; padding-left: 22px; line-height: 1.55; font-weight: 600; }
+      details.how p { margin: 8px 0 0; line-height: 1.5; font-weight: 600; color: var(--muted); font-size: 14px; }
+
+      .log { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 7px; }
+      .log li {
+        background: var(--card-2); border-radius: 10px; padding: 8px 11px;
+        font-size: 14px; font-weight: 700; line-height: 1.4;
+        display: flex; gap: 8px; align-items: flex-start;
+      }
+      .log li .dot { margin-top: 4px; }
+
+      .mobile-actions { display: none; }
+
+      @media (max-width: 920px) {
+        .layout { grid-template-columns: minmax(0, 1fr); }
+        aside { display: contents; }
+        .map-card { order: 1; }
+        .controls-card { order: 2; }
+        .board-card { order: 3; }
+        .log-card { order: 4; }
+        .mini-board {
+          display: flex; gap: 6px; flex-wrap: wrap; margin-bottom: 12px;
+        }
+        .mini-chip {
+          display: inline-flex; align-items: center; gap: 6px;
+          background: var(--card); border: 2px solid var(--line); border-radius: 999px;
+          padding: 5px 11px; font-weight: 900; font-size: 13.5px;
+        }
+        .mini-chip.leader { border-color: #ffb020; }
+        body { padding-bottom: calc(84px + max(env(safe-area-inset-bottom, 0px), var(--bottom-padding, 0px))); }
+        .mobile-actions {
+          display: block; position: fixed; left: 0; right: 0; bottom: 0; z-index: 30;
+          padding: 10px 14px calc(10px + max(env(safe-area-inset-bottom, 0px), var(--bottom-padding, 0px)));
+          background: color-mix(in srgb, var(--card) 92%, transparent);
+          border-top: 2px solid var(--line);
+          backdrop-filter: blur(8px);
+        }
+        .mobile-actions .btn { width: 100%; font-size: 17px; padding: 14px; }
+        body.battle-open .mobile-actions { display: none; }
+      }
+      @media (max-width: 520px) {
+        .wrap { padding: 12px 10px 20px; }
+        .map-card { padding: 8px; }
+        .battle { left: 6px; right: 6px; bottom: 6px; padding: 10px 12px; }
+        .die { width: 34px; height: 34px; }
+        .top-controls { width: 100%; }
+        .top-controls .btn { flex: 1 1 auto; }
+      }
+      @media (prefers-reduced-motion: reduce) {
+        .territory.targetable .land, .die.rolling { animation: none; }
+        * { transition: none !important; }
+      }
+    </style>
+  </head>
+  <body>
+    <div class="wrap">
+      <header class="topbar">
+        <div class="titles">
+          <h1>Conquer the map</h1>
+          <p class="subtitle">Fight the other nations and the native armies. Take their land, own the most territory, and top the leaderboard.</p>
+        </div>
+        <div class="top-controls">
+          <label for="difficulty">Difficulty</label>
+          <select id="difficulty" aria-label="Difficulty for the next new game">
+            <option value="easy">Easy</option>
+            <option value="normal" selected>Normal</option>
+            <option value="hard">Hard</option>
+          </select>
+          <button class="btn" id="soundBtn" type="button">Sound: On</button>
+          <button class="btn danger" id="newGameBtn" type="button">New game</button>
+        </div>
+      </header>
+
+      <div class="status" id="statusBar">
+        <span class="round" id="roundLabel">Round 1</span>
+        <p id="statusText" aria-live="polite">Loading the map…</p>
+      </div>
+
+      <div class="mini-board" id="miniBoard" aria-label="Leaderboard summary"></div>
+
+      <main class="layout">
+        <section class="card map-card" aria-label="Game map">
+          <div class="map-wrap" id="mapWrap">
+            <svg class="map" id="map" role="group" aria-label="Map of 24 territories"></svg>
+
+            <div class="battle" id="battlePanel" hidden>
+              <h2 id="battleTitle">Battle</h2>
+              <p class="vs" id="battleVs"></p>
+              <div class="dice-row" id="diceRow"></div>
+              <p class="result" id="battleResult" aria-live="polite"></p>
+              <div class="move-row" id="moveRow" hidden>
+                <label for="moveSlider" style="font-weight:900">Troops to move in</label>
+                <input type="range" id="moveSlider" min="1" max="1" value="1" />
+                <span class="move-num" id="moveNum">1</span>
+              </div>
+              <div class="actions" id="battleActions">
+                <button class="btn danger" id="attackBtn" type="button">Attack!</button>
+                <button class="btn gold" id="blitzBtn" type="button">Blitz (keep attacking)</button>
+                <button class="btn" id="closeBattleBtn" type="button">Back</button>
+                <button class="btn primary" id="confirmMoveBtn" type="button" hidden>Move troops in</button>
+              </div>
+            </div>
+
+            <div class="end-overlay" id="endOverlay" hidden>
+              <div class="end-box">
+                <div class="big" id="endEmoji" aria-hidden="true">🏆</div>
+                <h2 id="endTitle">You win!</h2>
+                <p id="endText"></p>
+                <button class="btn primary" id="playAgainBtn" type="button">Play again</button>
+              </div>
+            </div>
+          </div>
+          <div class="region-legend" id="regionLegend" aria-label="Region bonuses"></div>
+        </section>
+
+        <aside>
+          <section class="card side-card board-card" aria-label="Leaderboard">
+            <h2>Leaderboard</h2>
+            <p class="hint">Ranked by who owns the most territory. There are 24 lands on the map — take them all to win.</p>
+            <div id="leaderboard"></div>
+            <div class="stats-row">
+              <div class="stat"><b id="statCaptured">0</b><span>lands you took</span></div>
+              <div class="stat"><b id="statWon">0</b><span>battles won</span></div>
+              <div class="stat"><b id="statLost">0</b><span>battles lost</span></div>
+            </div>
+          </section>
+
+          <section class="card side-card controls controls-card" aria-label="Turn controls">
+            <div class="name-row">
+              <label for="nationName">Your nation</label>
+              <input class="name-input" id="nationName" maxlength="18" value="Blue Nation" autocomplete="off" />
+            </div>
+            <p class="phase-line" id="phaseLine"></p>
+            <button class="btn primary primary-action" type="button">Start</button>
+            <div class="toggle-row">
+              <button class="btn" id="speedBtn" type="button">AI speed: Normal</button>
+            </div>
+            <details class="how">
+              <summary>How to play (easy version)</summary>
+              <ol>
+                <li><b>Add troops:</b> each round you get new troops. Tap your blue land to put them there. More land = more troops.</li>
+                <li><b>Attack:</b> tap your land with 2 or more troops, then tap a neighbour land to fight it.</li>
+                <li><b>Dice decide:</b> you roll up to 3 dice, they roll up to 2. Biggest dice win. Ties go to the defender.</li>
+                <li><b>Take land:</b> beat all their troops and the land becomes yours. Move your troops in.</li>
+                <li><b>Win:</b> own all 24 lands. The leaderboard shows who owns the most.</li>
+              </ol>
+              <p>The grey-brown lands in the middle are guarded by <b>native armies</b>. They don't take turns — they just defend their land, and they slowly get stronger, so don't wait too long.</p>
+              <p>Own every land in one region (Frostwood, Crystal Coast, Green Vale, or Sunlands) and you get <b>+2 bonus troops</b> each round. The ★ marks each nation's capital.</p>
+            </details>
+          </section>
+
+          <section class="card side-card log-card" aria-label="Battle log">
+            <h2>What happened</h2>
+            <ul class="log" id="log"></ul>
+          </section>
+        </aside>
+      </main>
+    </div>
+
+    <div class="mobile-actions">
+      <button class="btn primary primary-action" type="button">Start</button>
+    </div>
+
+    <script>
+      "use strict";
+
+      /* ---------- Game data ---------- */
+      var COLS = 6, ROWS = 4, TOTAL = COLS * ROWS;
+      var PLAYER = 0, NATIVE = 4;
+
+      var FACTIONS = [
+        { name: "Blue Nation",    color: "#2f7df6", bar: "#2f7df6" },
+        { name: "Crimson Empire", color: "#e5484d", bar: "#e5484d" },
+        { name: "Emerald Kingdom",color: "#1faa59", bar: "#1faa59" },
+        { name: "Sun Empire",     color: "#f2a007", bar: "#f2a007" },
+        { name: "Native Nations", color: "#8d7b68", bar: "#8d7b68" }
+      ];
+
+      var NAMES = [
+        "Frostpeak", "Pinewood", "Snowfall", "Glacier Bay", "Crystal Coast", "Aurora Peak",
+        "Wolfden", "Riverbend", "Stonefield", "Ember Hills", "Misty Vale", "Jade Port",
+        "Oakshire", "Sunmeadow", "Iron Hills", "Harvest Plains", "Coral Cliffs", "Palm Coast",
+        "Blue Harbor", "Willow Creek", "Desert Rose", "Golden Dunes", "Sunset Bay", "Ruby Port"
+      ];
+
+      var REGIONS = [
+        { name: "Frostwood", bonus: 2 },
+        { name: "Crystal Coast", bonus: 2 },
+        { name: "Green Vale", bonus: 2 },
+        { name: "Sunlands", bonus: 2 }
+      ];
+
+      /* owner, troops for each of the 24 lands (row by row).
+         You start bottom-left, the 3 nations in the other corners,
+         native armies guard everything in between. */
+      var START = [
+        [1,5],[1,3],[4,3],[4,3],[2,3],[2,5],
+        [1,3],[4,2],[4,4],[4,4],[4,2],[2,3],
+        [0,3],[4,2],[4,5],[4,5],[4,2],[3,3],
+        [0,5],[0,3],[4,3],[4,3],[3,3],[3,5]
+      ];
+      var CAPITALS = { 0: 1, 5: 2, 18: 0, 23: 3 };
+
+      var DIFFICULTY = {
+        easy:   { aiBonus: 0, maxAttacks: 2, needEdge: 3 },
+        normal: { aiBonus: 0, maxAttacks: 3, needEdge: 1 },
+        hard:   { aiBonus: 2, maxAttacks: 5, needEdge: 0 }
+      };
+
+      function rowOf(i) { return Math.floor(i / COLS); }
+      function colOf(i) { return i % COLS; }
+      function regionOf(i) { return (rowOf(i) < 2 ? 0 : 2) + (colOf(i) < 3 ? 0 : 1); }
+      function neighbours(i) {
+        var r = rowOf(i), c = colOf(i), out = [];
+        if (r > 0) out.push(i - COLS);
+        if (r < ROWS - 1) out.push(i + COLS);
+        if (c > 0) out.push(i - 1);
+        if (c < COLS - 1) out.push(i + 1);
+        return out;
+      }
+
+      /* ---------- State ---------- */
+      var state = null;
+      var gameId = 0;
+      var soundOn = true;
+      var fastAI = false;
+      var audioCtx = null;
+
+      function factionName(f) {
+        if (f === PLAYER) {
+          var v = document.getElementById("nationName").value.trim();
+          return v || "Blue Nation";
+        }
+        return FACTIONS[f].name;
+      }
+      function landsOf(f) {
+        var n = 0;
+        state.territories.forEach(function (t) { if (t.owner === f) n++; });
+        return n;
+      }
+      function troopsOf(f) {
+        var n = 0;
+        state.territories.forEach(function (t) { if (t.owner === f) n += t.troops; });
+        return n;
+      }
+      function regionOwner(r) {
+        var owner = -1;
+        for (var i = 0; i < TOTAL; i++) {
+          if (regionOf(i) !== r) continue;
+          if (owner === -1) owner = state.territories[i].owner;
+          else if (state.territories[i].owner !== owner) return -1;
+        }
+        return owner;
+      }
+      function calcReinforcements(f) {
+        var lands = landsOf(f);
+        var base = Math.max(3, Math.floor(lands / 3));
+        var bonus = 0, bonusNames = [];
+        REGIONS.forEach(function (reg, r) {
+          if (regionOwner(r) === f) { bonus += reg.bonus; bonusNames.push(reg.name); }
+        });
+        var diffBonus = (f !== PLAYER && f !== NATIVE) ? DIFFICULTY[state.difficulty].aiBonus : 0;
+        return { total: base + bonus + diffBonus, base: base, bonus: bonus, bonusNames: bonusNames };
+      }
+
+      /* ---------- Sound ---------- */
+      function tone(freq, dur, type, delay) {
+        if (!soundOn) return;
+        try {
+          if (!audioCtx) audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+          if (audioCtx.state === "suspended") audioCtx.resume();
+          var t = audioCtx.currentTime + (delay || 0);
+          var osc = audioCtx.createOscillator(), gain = audioCtx.createGain();
+          osc.type = type || "triangle";
+          osc.frequency.setValueAtTime(freq, t);
+          gain.gain.setValueAtTime(0.12, t);
+          gain.gain.exponentialRampToValueAtTime(0.001, t + dur);
+          osc.connect(gain); gain.connect(audioCtx.destination);
+          osc.start(t); osc.stop(t + dur);
+        } catch (e) { /* no sound, no problem */ }
+      }
+      function sfx(name) {
+        if (name === "place") tone(520, 0.09, "triangle");
+        else if (name === "dice") { tone(220, 0.07, "square"); tone(170, 0.08, "square", 0.08); }
+        else if (name === "win") { tone(660, 0.12, "triangle"); tone(880, 0.16, "triangle", 0.1); }
+        else if (name === "lose") tone(196, 0.22, "sawtooth");
+        else if (name === "capture") { tone(523, 0.12, "triangle"); tone(659, 0.12, "triangle", 0.1); tone(784, 0.2, "triangle", 0.2); }
+      }
+
+      /* ---------- Map drawing ---------- */
+      var CELL = 120, PAD = 30;
+      var portrait = false;
+      var landEls = [];   /* {group, poly, pattern, name, badge, count, star} */
+
+      /* deterministic jitter so borders look like land, not a spreadsheet */
+      function jitter(r, c, axis) {
+        var seed = Math.sin((r + 1) * 127.1 + (c + 1) * 311.7 + axis * 74.7) * 43758.5453;
+        return (seed - Math.floor(seed) - 0.5) * 2;
+      }
+      function vertex(r, c) {
+        var jx = 0, jy = 0;
+        var onXEdge = (c === 0 || c === COLS), onYEdge = (r === 0 || r === ROWS);
+        if (!onXEdge) jx = jitter(r, c, 0) * 15;
+        else jy = jitter(r, c, 1) * (onYEdge ? 0 : 12);
+        if (!onYEdge) jy = jitter(r, c, 1) * 15;
+        else jx = jitter(r, c, 0) * (onXEdge ? 0 : 12);
+        var x = PAD + c * CELL + jx;
+        var y = PAD + r * CELL + jy;
+        return portrait ? [PAD + r * CELL + jy, PAD + c * CELL + jx] : [x, y];
+      }
+      function centroid(i) {
+        var r = rowOf(i), c = colOf(i);
+        var pts = [vertex(r, c), vertex(r, c + 1), vertex(r + 1, c + 1), vertex(r + 1, c)];
+        var x = 0, y = 0;
+        pts.forEach(function (p) { x += p[0]; y += p[1]; });
+        return [x / 4, y / 4];
+      }
+
+      var SVGNS = "http://www.w3.org/2000/svg";
+      function svgEl(tag, attrs) {
+        var el = document.createElementNS(SVGNS, tag);
+        for (var k in attrs) el.setAttribute(k, attrs[k]);
+        return el;
+      }
+
+      function buildMap() {
+        portrait = window.innerWidth <= 920;
+        var map = document.getElementById("map");
+        map.innerHTML = "";
+        landEls = [];
+        var w = portrait ? PAD * 2 + ROWS * CELL : PAD * 2 + COLS * CELL;
+        var h = portrait ? PAD * 2 + COLS * CELL : PAD * 2 + ROWS * CELL;
+        map.setAttribute("viewBox", "0 0 " + w + " " + h);
+
+        var defs = svgEl("defs", {});
+        var grad = svgEl("linearGradient", { id: "ocean", x1: "0", y1: "0", x2: "0", y2: "1" });
+        grad.appendChild(svgEl("stop", { offset: "0%", "stop-color": "#2a7fb8" }));
+        grad.appendChild(svgEl("stop", { offset: "100%", "stop-color": "#144a73" }));
+        defs.appendChild(grad);
+        var pattern = svgEl("pattern", { id: "nativeStripes", width: "11", height: "11", patternUnits: "userSpaceOnUse", patternTransform: "rotate(45)" });
+        pattern.appendChild(svgEl("rect", { width: "11", height: "11", fill: "rgba(0,0,0,0)" }));
+        pattern.appendChild(svgEl("rect", { width: "4.5", height: "11", fill: "rgba(46,32,18,.30)" }));
+        defs.appendChild(pattern);
+        map.appendChild(defs);
+
+        map.appendChild(svgEl("rect", { x: 0, y: 0, width: w, height: h, fill: "url(#ocean)" }));
+
+        /* little ocean waves around the coast */
+        var waveSpots = portrait
+          ? [[26, 120], [w - 40, 260], [30, 470], [w - 46, 620], [w / 2 - 14, h - 24]]
+          : [[90, 20], [330, 16], [600, 22], [120, h - 22], [470, h - 18], [690, h - 24]];
+        waveSpots.forEach(function (s) {
+          map.appendChild(svgEl("path", {
+            "class": "wave",
+            d: "M " + s[0] + " " + s[1] + " q 9 -8 18 0 q 9 8 18 0"
+          }));
+        });
+
+        for (var i = 0; i < TOTAL; i++) {
+          (function (idx) {
+            var r = rowOf(idx), c = colOf(idx);
+            var pts = [vertex(r, c), vertex(r, c + 1), vertex(r + 1, c + 1), vertex(r + 1, c)];
+            var points = pts.map(function (p) { return p[0].toFixed(1) + "," + p[1].toFixed(1); }).join(" ");
+            var cen = centroid(idx);
+
+            var g = svgEl("g", {
+              "class": "territory", tabindex: "0", role: "button",
+              "aria-label": NAMES[idx]
+            });
+            var poly = svgEl("polygon", { "class": "land", points: points });
+            var stripes = svgEl("polygon", { points: points, fill: "url(#nativeStripes)", "pointer-events": "none" });
+            g.appendChild(poly);
+            g.appendChild(stripes);
+
+            var words = NAMES[idx].split(" ");
+            var nameEl = svgEl("text", { "class": "land-name", x: cen[0], y: cen[1] - (words.length > 1 ? 24 : 16) });
+            words.forEach(function (word, wi) {
+              var tspan = svgEl("tspan", { x: cen[0], dy: wi === 0 ? 0 : 17 });
+              tspan.textContent = word;
+              nameEl.appendChild(tspan);
+            });
+            g.appendChild(nameEl);
+
+            var badge = svgEl("circle", { "class": "troop-badge", cx: cen[0], cy: cen[1] + 24, r: 16.5 });
+            var count = svgEl("text", { "class": "troop-count", x: cen[0], y: cen[1] + 25 });
+            g.appendChild(badge);
+            g.appendChild(count);
+
+            var star = null;
+            if (CAPITALS[idx] !== undefined) {
+              star = svgEl("text", { "class": "capital-star", x: cen[0] - 40, y: cen[1] - 34 });
+              star.textContent = "★";
+              g.appendChild(star);
+            }
+
+            g.addEventListener("click", function () { tapTerritory(idx); });
+            g.addEventListener("keydown", function (ev) {
+              if (ev.key === "Enter" || ev.key === " ") { ev.preventDefault(); tapTerritory(idx); }
+            });
+
+            map.appendChild(g);
+            landEls[idx] = { group: g, poly: poly, stripes: stripes, count: count };
+          })(i);
+        }
+
+        /* dashed region borders (between cols 2|3 and rows 1|2) */
+        var lines = [];
+        if (!portrait) {
+          lines.push([PAD + 3 * CELL, PAD, PAD + 3 * CELL, PAD + ROWS * CELL]);
+          lines.push([PAD, PAD + 2 * CELL, PAD + COLS * CELL, PAD + 2 * CELL]);
+        } else {
+          lines.push([PAD, PAD + 3 * CELL, PAD + ROWS * CELL, PAD + 3 * CELL]);
+          lines.push([PAD + 2 * CELL, PAD, PAD + 2 * CELL, PAD + COLS * CELL]);
+        }
+        lines.forEach(function (l) {
+          map.appendChild(svgEl("line", { "class": "region-line", x1: l[0], y1: l[1], x2: l[2], y2: l[3] }));
+        });
+      }
+
+      /* ---------- Rendering ---------- */
+      function esc(s) {
+        return String(s).replace(/[&<>"']/g, function (ch) {
+          return { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[ch];
+        });
+      }
+
+      function rankedFactions() {
+        return [0, 1, 2, 3, 4].map(function (f) {
+          return { f: f, lands: landsOf(f), troops: troopsOf(f) };
+        }).sort(function (a, b) {
+          return b.lands - a.lands || b.troops - a.troops || a.f - b.f;
+        });
+      }
+
+      function render() {
+        if (!state) return;
+
+        /* map */
+        state.territories.forEach(function (t, i) {
+          var el = landEls[i];
+          if (!el) return;
+          el.poly.setAttribute("fill", FACTIONS[t.owner].color);
+          el.stripes.style.display = t.owner === NATIVE ? "" : "none";
+          el.count.textContent = t.troops;
+          var cls = "territory";
+          if (state.selected === i) cls += " selected";
+          if (state.phase === "attack" && state.selected !== null &&
+              t.owner !== PLAYER && neighbours(state.selected).indexOf(i) !== -1) cls += " targetable";
+          if (state.fighterA === i) cls += " fighter-a";
+          if (state.fighterD === i) cls += " fighter-d";
+          el.group.setAttribute("class", cls);
+          el.group.setAttribute("aria-label",
+            NAMES[i] + ", owned by " + factionName(t.owner) + ", " + t.troops + " troops");
+        });
+
+        /* status banner */
+        var bar = document.getElementById("statusBar");
+        bar.style.background = FACTIONS[state.statusFaction].color;
+        document.getElementById("roundLabel").textContent = "Round " + state.round;
+        document.getElementById("statusText").textContent = state.message;
+
+        /* leaderboard */
+        var ranked = rankedFactions();
+        document.getElementById("leaderboard").innerHTML = ranked.map(function (row, idx) {
+          var pct = Math.round(row.lands / TOTAL * 100);
+          var dead = row.lands === 0;
+          return '<div class="board-row' + (idx === 0 && !dead ? " leader" : "") + (dead ? " dead" : "") + '">' +
+            '<div class="rank">' + (idx === 0 && !dead ? '<span class="crown" aria-hidden="true">♛</span>' : (idx + 1)) + "</div>" +
+            '<span class="dot" style="background:' + FACTIONS[row.f].color + '"></span>' +
+            '<div class="who"><div class="name">' + esc(factionName(row.f)) +
+              (row.f === PLAYER ? '<span class="you-tag">YOU</span>' : "") + "</div>" +
+              '<div class="bar"><i style="width:' + pct + "%;background:" + FACTIONS[row.f].bar + '"></i></div></div>' +
+            '<div class="nums">' + row.lands + " lands" +
+              "<small>" + (dead ? "wiped out" : pct + "% of map") + "</small>" +
+              (dead ? "" : "<small>" + row.troops + " troops</small>") + "</div>" +
+            "</div>";
+        }).join("");
+
+        document.getElementById("miniBoard").innerHTML = ranked.map(function (row, idx) {
+          return '<span class="mini-chip' + (idx === 0 && row.lands > 0 ? " leader" : "") + '">' +
+            (idx === 0 && row.lands > 0 ? "♛ " : (idx + 1) + ". ") +
+            '<span class="dot" style="background:' + FACTIONS[row.f].color + '"></span>' +
+            esc(row.f === PLAYER ? "You" : factionName(row.f).split(" ")[0]) + " · " + row.lands + "</span>";
+        }).join("");
+
+        document.getElementById("statCaptured").textContent = state.stats.captured;
+        document.getElementById("statWon").textContent = state.stats.won;
+        document.getElementById("statLost").textContent = state.stats.lost;
+
+        /* region legend */
+        document.getElementById("regionLegend").innerHTML = REGIONS.map(function (reg, r) {
+          var owner = regionOwner(r);
+          return '<div class="region-chip">' + reg.name +
+            ' <span class="bonus">own it all: +' + reg.bonus + " troops</span>" +
+            '<div class="owner">' + (owner === -1
+              ? '<span style="color:var(--muted)">Nobody owns it all yet</span>'
+              : '<span class="dot" style="background:' + FACTIONS[owner].color + '"></span>' + esc(factionName(owner))) +
+            "</div></div>";
+        }).join("");
+
+        /* phase line + primary action */
+        var phaseLine = document.getElementById("phaseLine");
+        var label = "", disabled = false;
+        if (state.phase === "reinforce") {
+          phaseLine.innerHTML = "Your turn — add troops.<br><span class=\"big-num\">" + state.reinforcements +
+            "</span> troops left to place. Tap your blue land, or auto-place them on your borders.";
+          label = "Auto-place " + state.reinforcements + " troops";
+        } else if (state.phase === "attack") {
+          phaseLine.innerHTML = "Your turn — attack!<br>Tap your land with 2+ troops, then tap a glowing neighbour to fight. End your turn when you're done.";
+          label = "End turn";
+        } else if (state.phase === "move") {
+          phaseLine.innerHTML = "You took the land!<br>Choose how many troops move in, on the map above.";
+          label = "Choose troops to move";
+          disabled = true;
+        } else if (state.phase === "ai") {
+          phaseLine.innerHTML = "The other nations are taking their turns.<br>Watch the map — the leaderboard updates as land changes hands.";
+          label = "Nations are fighting…";
+          disabled = true;
+        } else {
+          phaseLine.innerHTML = "Game over.<br>Start a new game to fight for the map again.";
+          label = "Play again";
+        }
+        document.querySelectorAll(".primary-action").forEach(function (btn) {
+          btn.textContent = label;
+          btn.disabled = disabled || state.busy;
+        });
+
+        renderBattle();
+      }
+
+      function addLog(text, faction) {
+        var log = document.getElementById("log");
+        var li = document.createElement("li");
+        li.innerHTML = '<span class="dot" style="background:' + FACTIONS[faction].color + '"></span><span>' + esc(text) + "</span>";
+        log.insertBefore(li, log.firstChild);
+        while (log.children.length > 14) log.removeChild(log.lastChild);
+      }
+
+      /* ---------- Battle panel ---------- */
+      var PIP_POS = {
+        1: [[50, 50]],
+        2: [[28, 28], [72, 72]],
+        3: [[26, 26], [50, 50], [74, 74]],
+        4: [[28, 28], [72, 28], [28, 72], [72, 72]],
+        5: [[26, 26], [74, 26], [50, 50], [26, 74], [74, 74]],
+        6: [[28, 24], [72, 24], [28, 50], [72, 50], [28, 76], [72, 76]]
+      };
+      function dieHTML(value, defender, rolling) {
+        var pips = PIP_POS[value].map(function (p) {
+          return '<span class="pip" style="left:' + p[0] + "%;top:" + p[1] + '%"></span>';
+        }).join("");
+        return '<span class="die' + (defender ? " defender" : "") + (rolling ? " rolling" : "") +
+          '" role="img" aria-label="rolled ' + value + '">' + pips + "</span>";
+      }
+
+      function renderBattle() {
+        var panel = document.getElementById("battlePanel");
+        var b = state.battle;
+        document.body.classList.toggle("battle-open", !!b);
+        if (!b) { panel.hidden = true; return; }
+        panel.hidden = false;
+
+        var src = state.territories[b.source], tgt = state.territories[b.target];
+        document.getElementById("battleTitle").textContent =
+          NAMES[b.source] + "  →  " + NAMES[b.target];
+        document.getElementById("battleVs").textContent =
+          factionName(b.attacker) + " (" + src.troops + " troops) attacks " +
+          factionName(b.defender) + " (" + tgt.troops + " troops)";
+
+        var diceRow = document.getElementById("diceRow");
+        if (b.aDice.length) {
+          diceRow.innerHTML =
+            '<span class="dice-side"><span class="who">Attacker</span>' +
+              b.aDice.map(function (d) { return dieHTML(d, false, b.rolling); }).join("") + "</span>" +
+            '<span class="dice-side"><span class="who">Defender</span>' +
+              b.dDice.map(function (d) { return dieHTML(d, true, b.rolling); }).join("") + "</span>";
+        } else {
+          diceRow.innerHTML = '<span style="font-weight:800;color:#bcd7ee">You roll up to 3 dice, they roll up to 2. Biggest dice win — ties go to the defender.</span>';
+        }
+        document.getElementById("battleResult").textContent = b.result || "";
+
+        var isPlayerBattle = b.attacker === PLAYER && state.phase !== "ai";
+        var moveMode = state.phase === "move";
+        document.getElementById("attackBtn").hidden = !isPlayerBattle || moveMode;
+        document.getElementById("blitzBtn").hidden = !isPlayerBattle || moveMode;
+        document.getElementById("closeBattleBtn").hidden = !isPlayerBattle || moveMode;
+        document.getElementById("confirmMoveBtn").hidden = !moveMode;
+        document.getElementById("moveRow").hidden = !moveMode;
+        document.getElementById("attackBtn").disabled = state.busy || src.troops < 2;
+        document.getElementById("blitzBtn").disabled = state.busy || src.troops < 2;
+        document.getElementById("closeBattleBtn").disabled = state.busy;
+        if (moveMode && state.pendingMove) {
+          var slider = document.getElementById("moveSlider");
+          slider.min = state.pendingMove.min;
+          slider.max = state.pendingMove.max;
+          slider.value = state.pendingMove.value;
+          document.getElementById("moveNum").textContent = state.pendingMove.value;
+        }
+      }
+
+      /* ---------- Core battle maths ---------- */
+      function rollDie() { return 1 + Math.floor(Math.random() * 6); }
+
+      /* One dice roll. Applies losses. Returns what happened.
+         On capture the land changes owner with 0 troops — caller moves troops in. */
+      function performRoll(source, target) {
+        var src = state.territories[source], tgt = state.territories[target];
+        var attacker = src.owner, defender = tgt.owner;
+        var aCount = Math.min(3, src.troops - 1);
+        var dCount = Math.min(2, tgt.troops);
+        var aDice = [], dDice = [], i;
+        for (i = 0; i < aCount; i++) aDice.push(rollDie());
+        for (i = 0; i < dCount; i++) dDice.push(rollDie());
+        aDice.sort(function (a, b) { return b - a; });
+        dDice.sort(function (a, b) { return b - a; });
+
+        var aLoss = 0, dLoss = 0;
+        for (i = 0; i < Math.min(aCount, dCount); i++) {
+          if (aDice[i] > dDice[i]) dLoss++; else aLoss++;
+        }
+        src.troops -= aLoss;
+        tgt.troops -= dLoss;
+
+        if (attacker === PLAYER) {
+          if (dLoss > aLoss) state.stats.won++;
+          else if (aLoss > dLoss) state.stats.lost++;
+        }
+
+        var captured = false;
+        if (tgt.troops <= 0) {
+          captured = true;
+          tgt.owner = attacker;
+          tgt.troops = 0;
+          if (attacker === PLAYER) state.stats.captured++;
+          if (defender !== NATIVE && landsOf(defender) === 0) {
+            addLog(factionName(defender) + " has been wiped out!", attacker);
+          }
+          if (defender === NATIVE && landsOf(NATIVE) === 0) {
+            addLog("All native lands have been taken!", attacker);
+          }
+        }
+        return { aDice: aDice, dDice: dDice, aLoss: aLoss, dLoss: dLoss, captured: captured, attacker: attacker, defender: defender };
+      }
+
+      function describeRoll(res, source, target) {
+        var text = "Attacker rolled " + res.aDice.join(", ") + ". Defender rolled " + res.dDice.join(", ") + ". ";
+        if (res.captured) {
+          text += factionName(res.attacker) + " took " + NAMES[target] + "!";
+        } else if (res.dLoss > 0 && res.aLoss === 0) {
+          text += "Defender loses " + res.dLoss + (res.dLoss === 1 ? " troop." : " troops.");
+        } else if (res.aLoss > 0 && res.dLoss === 0) {
+          text += "Attacker loses " + res.aLoss + (res.aLoss === 1 ? " troop." : " troops.");
+        } else {
+          text += "Both sides lose " + res.aLoss + (res.aLoss === 1 ? " troop." : " troops.");
+        }
+        return text;
+      }
+
+      function scrollBattleIntoView() {
+        var panel = document.getElementById("battlePanel");
+        if (panel.hidden) return;
+        var reduce = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+        panel.scrollIntoView({ block: "nearest", behavior: reduce ? "auto" : "smooth" });
+      }
+
+      function wait(ms) {
+        return new Promise(function (resolve) { setTimeout(resolve, fastAI ? ms * 0.35 : ms); });
+      }
+
+      /* ---------- Player actions ---------- */
+      function tapTerritory(i) {
+        if (!state || state.busy || state.phase === "ai" || state.phase === "over" || state.phase === "move") return;
+        var t = state.territories[i];
+
+        if (state.phase === "reinforce") {
+          if (t.owner !== PLAYER) {
+            state.message = "That's " + factionName(t.owner) + " land. Tap your own blue land to add troops.";
+            render();
+            return;
+          }
+          t.troops++;
+          state.reinforcements--;
+          sfx("place");
+          if (state.reinforcements <= 0) {
+            state.phase = "attack";
+            state.message = "All troops placed. Now attack! Tap your land with 2+ troops, then a glowing neighbour.";
+          } else {
+            state.message = "Added 1 troop to " + NAMES[i] + ". " + state.reinforcements + " left to place.";
+          }
+          render();
+          return;
+        }
+
+        if (state.phase === "attack") {
+          if (t.owner === PLAYER) {
+            if (state.selected === i) {
+              state.selected = null;
+              state.battle = null;
+              state.message = "Tap your land with 2+ troops to attack from it.";
+            } else if (t.troops < 2) {
+              state.message = NAMES[i] + " only has 1 troop — it needs 2 or more to attack. Pick a stronger land.";
+              state.selected = null;
+              state.battle = null;
+            } else {
+              state.selected = i;
+              state.battle = null;
+              state.message = "Attacking from " + NAMES[i] + " (" + t.troops + " troops). Tap a glowing neighbour to fight it.";
+            }
+            render();
+            return;
+          }
+          if (state.selected === null) {
+            state.message = "First tap your own blue land with 2+ troops, then tap the land you want to attack.";
+            render();
+            return;
+          }
+          if (neighbours(state.selected).indexOf(i) === -1) {
+            state.message = NAMES[i] + " is too far away. You can only attack land right next to " + NAMES[state.selected] + ".";
+            render();
+            return;
+          }
+          state.battle = {
+            source: state.selected, target: i, attacker: PLAYER, defender: t.owner,
+            aDice: [], dDice: [], result: "", rolling: false
+          };
+          state.fighterA = state.selected;
+          state.fighterD = i;
+          state.message = "Battle! " + NAMES[state.selected] + " attacks " + NAMES[i] + ". Tap Attack to roll the dice.";
+          render();
+          scrollBattleIntoView();
+        }
+      }
+
+      function autoPlace() {
+        var border = [], mine = [];
+        state.territories.forEach(function (t, i) {
+          if (t.owner !== PLAYER) return;
+          mine.push(i);
+          if (neighbours(i).some(function (n) { return state.territories[n].owner !== PLAYER; })) border.push(i);
+        });
+        var pool = border.length ? border : mine;
+        while (state.reinforcements > 0) {
+          pool.sort(function (a, b) { return state.territories[a].troops - state.territories[b].troops; });
+          state.territories[pool[0]].troops++;
+          state.reinforcements--;
+        }
+        state.phase = "attack";
+        state.message = "Troops placed on your borders. Now attack! Tap your land with 2+ troops, then a glowing neighbour.";
+        sfx("place");
+        render();
+      }
+
+      async function playerAttack(blitz) {
+        var b = state.battle;
+        if (!b || state.busy) return;
+        var id = gameId;
+        state.busy = true;
+        render();
+
+        do {
+          var src = state.territories[b.source];
+          if (src.troops < 2) break;
+          b.rolling = true;
+          sfx("dice");
+          render();
+          await wait(320);
+          if (id !== gameId) return;
+
+          var res = performRoll(b.source, b.target);
+          b.aDice = res.aDice;
+          b.dDice = res.dDice;
+          b.rolling = false;
+          b.result = describeRoll(res, b.source, b.target);
+
+          if (res.captured) {
+            sfx("capture");
+            addLog(factionName(PLAYER) + " took " + NAMES[b.target] + " from " + factionName(res.defender) + ".", PLAYER);
+            var maxMove = src.troops - 1;
+            state.pendingMove = {
+              source: b.source, target: b.target,
+              min: Math.min(res.aDice.length, maxMove),
+              max: maxMove,
+              value: Math.max(Math.min(res.aDice.length, maxMove), Math.min(maxMove, Math.ceil(src.troops / 2)))
+            };
+            state.phase = "move";
+            state.message = "You took " + NAMES[b.target] + "! Choose how many troops move in.";
+            state.busy = false;
+            render();
+            return;
+          }
+
+          if (res.dLoss > res.aLoss) sfx("win");
+          else if (res.aLoss > res.dLoss) sfx("lose");
+
+          if (src.troops < 2) {
+            b.result += " " + NAMES[b.source] + " is down to 1 troop, so it can't attack again.";
+            break;
+          }
+          render();
+          if (blitz) await wait(420);
+          if (id !== gameId) return;
+        } while (blitz);
+
+        state.busy = false;
+        render();
+      }
+
+      function confirmMove() {
+        var pm = state.pendingMove;
+        if (!pm) return;
+        state.territories[pm.target].troops = pm.value;
+        state.territories[pm.source].troops -= pm.value;
+        state.pendingMove = null;
+        state.battle = null;
+        state.fighterA = null;
+        state.fighterD = null;
+        state.phase = "attack";
+        state.selected = state.territories[pm.target].troops >= 2 ? pm.target : null;
+        var lands = landsOf(PLAYER);
+        state.message = NAMES[pm.target] + " is yours! You own " + lands + " of 24 lands" +
+          (state.selected !== null ? " — keep attacking from here, or end your turn." : ". End your turn when you're ready.");
+        render();
+        checkGameEnd();
+      }
+
+      function closeBattle() {
+        if (state.busy) return;
+        state.battle = null;
+        state.fighterA = null;
+        state.fighterD = null;
+        state.message = state.selected !== null
+          ? "Attacking from " + NAMES[state.selected] + ". Tap a glowing neighbour to fight it."
+          : "Tap your land with 2+ troops to attack from it.";
+        render();
+      }
+
+      /* ---------- AI turns ---------- */
+      function aiChoosePlacement(f) {
+        var best = -1, bestScore = -Infinity;
+        state.territories.forEach(function (t, i) {
+          if (t.owner !== f) return;
+          var enemies = neighbours(i).filter(function (n) { return state.territories[n].owner !== f; });
+          if (!enemies.length) return;
+          var weakest = Math.min.apply(null, enemies.map(function (n) { return state.territories[n].troops; }));
+          var score = t.troops - weakest;
+          if (score > bestScore) { bestScore = score; best = i; }
+        });
+        if (best === -1) {
+          state.territories.forEach(function (t, i) { if (t.owner === f && best === -1) best = i; });
+        }
+        return best;
+      }
+
+      function aiChooseAttack(f) {
+        var diff = DIFFICULTY[state.difficulty];
+        var best = null, bestScore = -Infinity;
+        state.territories.forEach(function (t, i) {
+          if (t.owner !== f || t.troops < 2) return;
+          neighbours(i).forEach(function (n) {
+            var target = state.territories[n];
+            if (target.owner === f) return;
+            if (t.troops - target.troops < diff.needEdge) return;
+            var score = (t.troops - target.troops) * 2 - target.troops + Math.random() * 1.5;
+            if (state.difficulty === "hard" && target.owner === PLAYER) score += 2;
+            if (state.difficulty === "easy" && target.owner === PLAYER) score -= 2;
+            if (score > bestScore) { bestScore = score; best = { source: i, target: n }; }
+          });
+        });
+        return best;
+      }
+
+      async function runAITurns(id) {
+        state.phase = "ai";
+        state.selected = null;
+        state.battle = null;
+        state.fighterA = null;
+        state.fighterD = null;
+        render();
+
+        for (var f = 1; f <= 3; f++) {
+          if (id !== gameId) return;
+          if (landsOf(f) === 0) continue;
+          if (landsOf(PLAYER) === 0) break;
+
+          state.statusFaction = f;
+          var rein = calcReinforcements(f);
+          var spot = aiChoosePlacement(f);
+          state.territories[spot].troops += rein.total;
+          state.message = factionName(f) + " gets " + rein.total + " new troops and puts them in " + NAMES[spot] + ".";
+          addLog(factionName(f) + " added " + rein.total + " troops to " + NAMES[spot] + ".", f);
+          render();
+          await wait(750);
+          if (id !== gameId) return;
+
+          var attacks = 0;
+          var maxAttacks = DIFFICULTY[state.difficulty].maxAttacks;
+          while (attacks < maxAttacks) {
+            var move = aiChooseAttack(f);
+            if (!move) break;
+            attacks++;
+            state.fighterA = move.source;
+            state.fighterD = move.target;
+            state.battle = {
+              source: move.source, target: move.target, attacker: f,
+              defender: state.territories[move.target].owner,
+              aDice: [], dDice: [], result: "", rolling: false
+            };
+            state.message = factionName(f) + " attacks " + NAMES[move.target] + " from " + NAMES[move.source] + "!";
+            render();
+            await wait(650);
+            if (id !== gameId) return;
+
+            var res = performRoll(move.source, move.target);
+            state.battle.aDice = res.aDice;
+            state.battle.dDice = res.dDice;
+            state.battle.result = describeRoll(res, move.source, move.target);
+            sfx("dice");
+
+            if (res.captured) {
+              var src = state.territories[move.source];
+              var moveIn = Math.max(1, Math.min(src.troops - 1, Math.ceil(src.troops / 2)));
+              state.territories[move.target].troops = moveIn;
+              src.troops -= moveIn;
+              addLog(factionName(f) + " took " + NAMES[move.target] + " from " + factionName(res.defender) + ".", f);
+              if (res.defender === PLAYER) sfx("lose");
+            }
+            render();
+            await wait(850);
+            if (id !== gameId) return;
+            if (landsOf(PLAYER) === 0) break;
+          }
+          state.battle = null;
+          state.fighterA = null;
+          state.fighterD = null;
+          render();
+          await wait(300);
+          if (id !== gameId) return;
+        }
+
+        if (checkGameEnd()) return;
+
+        state.round++;
+        if (state.round % 2 === 1 && landsOf(NATIVE) > 0) {
+          var grew = 0;
+          state.territories.forEach(function (t) {
+            if (t.owner === NATIVE && t.troops < 6) { t.troops++; grew++; }
+          });
+          if (grew) addLog("Native armies got stronger (+1 troop on their lands).", NATIVE);
+        }
+        startPlayerTurn();
+      }
+
+      function startPlayerTurn() {
+        state.statusFaction = PLAYER;
+        state.selected = null;
+        state.battle = null;
+        state.fighterA = null;
+        state.fighterD = null;
+        var rein = calcReinforcements(PLAYER);
+        state.reinforcements = rein.total;
+        state.phase = "reinforce";
+        var why = rein.bonus > 0
+          ? " (" + rein.base + " for your lands + " + rein.bonus + " bonus for " + rein.bonusNames.join(" and ") + ")"
+          : "";
+        state.message = "Your turn! You get " + rein.total + " new troops" + why + ". Tap your blue land to place them.";
+        addLog("Round " + state.round + ": you got " + rein.total + " new troops.", PLAYER);
+        render();
+      }
+
+      function checkGameEnd() {
+        if (landsOf(PLAYER) === TOTAL) {
+          state.phase = "over";
+          state.statusFaction = PLAYER;
+          state.message = "You own the whole map. You win!";
+          document.getElementById("endEmoji").textContent = "🏆";
+          document.getElementById("endTitle").textContent = "You win!";
+          document.getElementById("endText").textContent =
+            factionName(PLAYER) + " took all 24 lands in " + state.round + " rounds. You captured " +
+            state.stats.captured + " lands and won " + state.stats.won + " battles. Top of the leaderboard!";
+          document.getElementById("endOverlay").hidden = false;
+          sfx("capture");
+          render();
+          return true;
+        }
+        if (landsOf(PLAYER) === 0) {
+          state.phase = "over";
+          state.message = "Your nation was wiped out. Game over.";
+          document.getElementById("endEmoji").textContent = "💀";
+          document.getElementById("endTitle").textContent = "Wiped out!";
+          document.getElementById("endText").textContent =
+            "The other nations took all your land in round " + state.round + ". You captured " +
+            state.stats.captured + " lands along the way. Try again — grab native land fast and guard your borders!";
+          document.getElementById("endOverlay").hidden = false;
+          sfx("lose");
+          render();
+          return true;
+        }
+        /* an AI owning everything except possibly nothing of yours is covered above;
+           if only one AI + natives remain and you're gone, handled too. */
+        return false;
+      }
+
+      function primaryAction() {
+        if (!state || state.busy) return;
+        if (state.phase === "reinforce") autoPlace();
+        else if (state.phase === "attack") {
+          state.message = "Your turn is over. The other nations move now…";
+          render();
+          runAITurns(gameId);
+        } else if (state.phase === "over") {
+          newGame();
+        }
+      }
+
+      function newGame() {
+        gameId++;
+        state = {
+          territories: START.map(function (s) { return { owner: s[0], troops: s[1] }; }),
+          round: 1,
+          phase: "reinforce",
+          reinforcements: 0,
+          selected: null,
+          battle: null,
+          pendingMove: null,
+          fighterA: null,
+          fighterD: null,
+          busy: false,
+          statusFaction: PLAYER,
+          message: "",
+          difficulty: document.getElementById("difficulty").value,
+          stats: { captured: 0, won: 0, lost: 0 }
+        };
+        document.getElementById("log").innerHTML = "";
+        document.getElementById("endOverlay").hidden = true;
+        addLog("You start at Blue Harbor ★ with Oakshire and Willow Creek. Native armies guard the middle lands.", PLAYER);
+        addLog("Crimson, Emerald, and Sun nations start in the other corners. Watch the leaderboard!", NATIVE);
+        startPlayerTurn();
+      }
+
+      /* ---------- Wire up controls ---------- */
+      document.querySelectorAll(".primary-action").forEach(function (btn) {
+        btn.addEventListener("click", primaryAction);
+      });
+      document.getElementById("attackBtn").addEventListener("click", function () { playerAttack(false); });
+      document.getElementById("blitzBtn").addEventListener("click", function () { playerAttack(true); });
+      document.getElementById("closeBattleBtn").addEventListener("click", closeBattle);
+      document.getElementById("confirmMoveBtn").addEventListener("click", confirmMove);
+      document.getElementById("moveSlider").addEventListener("input", function (ev) {
+        if (!state.pendingMove) return;
+        state.pendingMove.value = parseInt(ev.target.value, 10);
+        document.getElementById("moveNum").textContent = state.pendingMove.value;
+      });
+      document.getElementById("playAgainBtn").addEventListener("click", newGame);
+      document.getElementById("nationName").addEventListener("input", render);
+
+      var newGameArmed = false, newGameTimer = null;
+      document.getElementById("newGameBtn").addEventListener("click", function (ev) {
+        if (!newGameArmed && state && state.round > 1) {
+          newGameArmed = true;
+          ev.target.textContent = "Tap again to restart";
+          newGameTimer = setTimeout(function () {
+            newGameArmed = false;
+            ev.target.textContent = "New game";
+          }, 3000);
+          return;
+        }
+        clearTimeout(newGameTimer);
+        newGameArmed = false;
+        ev.target.textContent = "New game";
+        newGame();
+      });
+      document.getElementById("difficulty").addEventListener("change", function () {
+        state.message = "Difficulty set to " + this.value + " — it starts with your next new game. Tap New game to use it now.";
+        render();
+      });
+      document.getElementById("soundBtn").addEventListener("click", function (ev) {
+        soundOn = !soundOn;
+        ev.target.textContent = "Sound: " + (soundOn ? "On" : "Off");
+        if (soundOn) sfx("place");
+      });
+      document.getElementById("speedBtn").addEventListener("click", function (ev) {
+        fastAI = !fastAI;
+        ev.target.textContent = "AI speed: " + (fastAI ? "Fast" : "Normal");
+      });
+
+      var resizeTimer = null;
+      window.addEventListener("resize", function () {
+        clearTimeout(resizeTimer);
+        resizeTimer = setTimeout(function () {
+          var nowPortrait = window.innerWidth <= 920;
+          if (nowPortrait !== portrait) {
+            buildMap();
+            render();
+          }
+        }, 150);
+      });
+
+      buildMap();
+      newGame();
+    </script>
+  </body>
+</html>
