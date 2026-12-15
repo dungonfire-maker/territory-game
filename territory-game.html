@@ -248,14 +248,10 @@
       .online-setup h3 { margin: 0 0 4px; font-size: 16px; }
       .online-setup p { margin: 0 0 10px; color: var(--muted); font-weight: 700; font-size: 13.5px; line-height: 1.45; }
       .online-setup .name-row { margin-bottom: 8px; }
-      .place-label-far, .place-label-near {
-        text-anchor: middle; pointer-events: none; font-weight: 900; fill: #fff;
-        paint-order: stroke; stroke: rgba(8,30,52,.75); stroke-width: 3.5px; display: none;
-      }
-      .place-label-far { font-size: 15px; }
-      .place-label-near { font-size: 10.5px; }
-      svg.zoom-mid .place-label-far { display: block; }
-      svg.zoom-in .place-label-near { display: block; }
+      /* No place-name text on the map — it cluttered the view and made
+         zooming laggy. Tap a place to see its name in the side panel.
+         Continent/ocean names only show on the whole-world view. */
+      svg.zoomed .continent-label, svg.zoomed .ocean-label { display: none; }
       .territory.too-big .land { stroke: #ff3b30; stroke-width: 3.5; stroke-dasharray: 6 6; }
       @media (max-width: 760px) { .mode-grid { grid-template-columns: 1fr; } .mode-card { padding: 20px; } }
       .account-card { max-width: 620px; margin: 20px auto 0; padding: 16px 22px; }
@@ -1346,6 +1342,7 @@
         clampView();
         var svg = document.getElementById("map");
         svg.setAttribute("viewBox", view.x + " " + view.y + " " + view.w + " " + viewHeight());
+        svg.classList.toggle("zoomed", view.w < MAP_W - 1);
         svg.classList.toggle("zoom-mid", view.w < 1350 && view.w >= 780);
         svg.classList.toggle("zoom-in", view.w < 780);
       }
@@ -1428,13 +1425,9 @@
             "class": "land", x: x + 1.5, y: y + 1.5, width: cellPx - 3, height: cellPx - 3, rx: 7
           });
           g.appendChild(rect);
-          var farLabel = svgEl("text", { "class": "place-label-far", x: x + cellPx / 2, y: y + 24 });
-          farLabel.textContent = land.shortName.slice(0, 16);
-          g.appendChild(farLabel);
-          var nearLabel = svgEl("text", { "class": "place-label-near", x: x + cellPx / 2, y: y + cellPx - 4 });
-          nearLabel.textContent = PLACE_TIERS[land.tier].icon + " " + land.shortName.slice(0, 15) +
-            " · ⚔️" + PLACE_TIERS[land.tier].need + "+";
-          g.appendChild(nearLabel);
+          /* No name labels here — two stroked text nodes per land made
+             zooming laggy and covered the map. The name shows in the
+             side panel when a place is tapped. */
           var icon = svgEl("text", { "class": "terr-icon", x: x + 12, y: y + 16 });
           g.appendChild(icon);
           var badge = svgEl("circle", { "class": "troop-badge", cx: x + cellPx - 11, cy: y + 11, r: 11 });
