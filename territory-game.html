@@ -165,6 +165,39 @@
       }
       .battle h2 { font-family: "Cinzel", Georgia, serif; margin: 0 0 2px; font-size: 19px; line-height: 1.2; }
       .battle .vs { margin: 0; color: #bcd7ee; font-weight: 700; font-size: 14px; }
+      /* Timing bar: tap Attack when the marker is in the gold.
+         Gold = PERFECT boost, green = Good boost. Every attack round. */
+      .timing { margin: 10px 0 2px; }
+      .timing-head { display: flex; justify-content: space-between; align-items: baseline; gap: 10px; font-weight: 900; font-size: 15px; }
+      .timing-head .boost { color: #ffe45e; white-space: nowrap; }
+      .timing-track {
+        position: relative; height: 34px; margin-top: 6px; border-radius: 999px;
+        background: #26384d; border: 2px solid rgba(255,255,255,.35);
+        box-shadow: inset 0 2px 6px rgba(0,0,0,.5); overflow: hidden; cursor: pointer;
+      }
+      .timing-good { position: absolute; top: 0; bottom: 0; background: #2e9e57; }
+      .timing-perfect {
+        position: absolute; top: 0; bottom: 0;
+        background: linear-gradient(#ffe45e, #e8a812);
+        box-shadow: inset 0 0 0 2px rgba(255,255,255,.65);
+      }
+      .timing-marker {
+        position: absolute; top: -2px; bottom: -2px; width: 7px; margin-left: -3.5px;
+        background: #fff; border-radius: 99px; z-index: 2;
+        box-shadow: 0 0 0 2px #14263f, 0 0 12px rgba(255,255,255,.85);
+      }
+      .timing-track.hit-perfect { animation: perfect-flash .55s ease; }
+      @keyframes perfect-flash {
+        0% { box-shadow: 0 0 0 0 rgba(255,228,94,.95); }
+        100% { box-shadow: 0 0 0 20px rgba(255,228,94,0); }
+      }
+      .timing-scale {
+        display: flex; justify-content: space-between; margin-top: 4px;
+        font-size: 11.5px; font-weight: 900; letter-spacing: .4px;
+        text-transform: uppercase; color: #9fd8ae;
+      }
+      .timing-scale .gold-text { color: #ffe45e; }
+      .battle .actions #attackBtn { flex: 2 1 150px; font-size: 17px; }
       .dice-row { display: flex; flex-wrap: wrap; gap: 14px 26px; margin: 10px 0 4px; align-items: center; }
       .dice-side { display: flex; align-items: center; gap: 8px; }
       .dice-side .who { font-size: 12px; font-weight: 900; text-transform: uppercase; letter-spacing: .6px; color: #bcd7ee; }
@@ -237,6 +270,7 @@
       .tech-pips i { flex: 1; height: 9px; border-radius: 99px; background: var(--line); }
       .tech-pips i.on { background: #e8a812; }
       .tech-row .btn { width: 100%; }
+      .tech-row.army { border-color: #e8a812; background: var(--card-2); box-shadow: inset 0 0 0 1px #e8a812; }
 
       details.how { margin-top: 14px; border-top: 2px solid var(--line); padding-top: 10px; }
       details.how summary { cursor: pointer; font-weight: 900; min-height: 36px; display: flex; align-items: center; }
@@ -313,8 +347,20 @@
       @media (max-width: 520px) {
         .wrap { padding: 12px 10px 20px; }
         .map-card { padding: 8px; }
-        .battle { left: 6px; right: 6px; bottom: 6px; padding: 10px 12px; }
-        .die { width: 34px; height: 34px; }
+        /* compact battle panel so the timing bar fits on the map */
+        .battle { left: 6px; right: 6px; bottom: 6px; padding: 8px 10px; }
+        .battle h2 { font-size: 16px; }
+        .battle .vs { font-size: 12.5px; }
+        .timing { margin: 6px 0 0; }
+        .timing-head { font-size: 14px; }
+        .timing-track { height: 26px; margin-top: 4px; }
+        .timing-scale { margin-top: 2px; font-size: 10.5px; }
+        .dice-row { margin: 6px 0 2px; gap: 8px 16px; }
+        .die { width: 30px; height: 30px; }
+        .battle .result { font-size: 13.5px; margin-top: 4px; min-height: 18px; }
+        .battle .actions { margin-top: 7px; }
+        .battle .actions .btn { min-height: 42px; padding: 8px 10px; }
+        svg.map { aspect-ratio: 1 / 1; }  /* taller map: battle panel + timing bar fit */
         .top-controls { width: 100%; }
         .top-controls .btn { flex: 1 1 auto; }
         .build-grid { grid-template-columns: 1fr; }
@@ -330,7 +376,7 @@
       .howto-steps li { background: var(--card-2); border-radius: 14px; padding: 12px 16px; margin-bottom: 9px; font-size: 18px; font-weight: 800; line-height: 1.35; }
       .howto-box .btn.primary { width: 100%; font-size: 19px; padding: 15px; }
       @media (prefers-reduced-motion: reduce) {
-        .territory.targetable .land, .die.rolling, .powerup-pop.show { animation: none; }
+        .territory.targetable .land, .die.rolling, .powerup-pop.show, .timing-track.hit-perfect { animation: none; }
         * { transition: none !important; }
       }
     </style>
@@ -610,6 +656,22 @@
             <div class="battle" id="battlePanel" hidden>
               <h2 id="battleTitle">Battle</h2>
               <p class="vs" id="battleVs"></p>
+              <div class="timing" id="timingWrap">
+                <div class="timing-head">
+                  <span id="timingLabel">Tap Attack in the gold!</span>
+                  <span class="boost" id="timingBoost"></span>
+                </div>
+                <div class="timing-track" id="timingTrack" aria-hidden="true" title="Tap when the marker is in the gold">
+                  <div class="timing-good" id="timingGood"></div>
+                  <div class="timing-perfect" id="timingPerfect"></div>
+                  <div class="timing-marker" id="timingMarker"></div>
+                </div>
+                <div class="timing-scale">
+                  <span>Good +1</span>
+                  <span class="gold-text" id="timingPerfectLabel">Perfect +2</span>
+                  <span>Good +1</span>
+                </div>
+              </div>
               <div class="dice-row" id="diceRow"></div>
               <p class="result" id="battleResult" aria-live="polite"></p>
               <div class="move-row" id="moveRow" hidden>
@@ -618,8 +680,8 @@
                 <span class="move-num" id="moveNum">1</span>
               </div>
               <div class="actions">
-                <button class="btn danger" id="attackBtn" type="button">Attack!</button>
-                <button class="btn gold" id="blitzBtn" type="button">Blitz <svg class="ico" aria-hidden="true"><use href="#i-swords"></use></svg></button>
+                <button class="btn danger" id="attackBtn" type="button" aria-label="Attack. Tap when the timing marker is in the gold for a perfect boost.">Attack!</button>
+                <button class="btn gold" id="blitzBtn" type="button">Blitz (no boost) <svg class="ico" aria-hidden="true"><use href="#i-swords"></use></svg></button>
                 <button class="btn" id="closeBattleBtn" type="button">Back</button>
                 <button class="btn primary" id="confirmMoveBtn" type="button" hidden>Move in <svg class="ico" aria-hidden="true"><use href="#i-check"></use></svg></button>
               </div>
@@ -638,6 +700,7 @@
             <div class="legend-chip"><svg class="ico" aria-hidden="true"><use href="#i-swords"></use></svg> <b>Army needed:</b> City 8+ · County 15+ · State 35+ · Country 60+</div>
             <div class="legend-chip"><svg class="ico" aria-hidden="true"><use href="#i-star"></use></svg> <b>Capital</b> = most money. Lose it = lose <b>1/3 power</b>. &nbsp;<span class="dot-inline dot-yellow"></span> Yellow = attack · <span class="dot-inline dot-red"></span> Red = too small</div>
             <div class="legend-chip"><svg class="ico" aria-hidden="true"><use href="#i-chest"></use></svg> <b>Power-ups!</b> Taking land can spawn money, troops, supplies, an extra attack, or a free castle. Bigger place = better chance.</div>
+            <div class="legend-chip"><svg class="ico" aria-hidden="true"><use href="#i-target"></use></svg> <b>Timing bar:</b> tap Attack in the gold = <b>PERFECT boost</b>, every round. Train your army = bigger gold zone.</div>
           </div>
         </section>
 
@@ -697,6 +760,8 @@
                 <li><svg class="ico" aria-hidden="true"><use href="#i-house"></use></svg> Build farms + towns = money</li>
                 <li><svg class="ico" aria-hidden="true"><use href="#i-swords"></use></svg> Bigger army = bigger places (City 8+ · County 15+ · State 35+ · Country 60+)</li>
                 <li><span class="dot-inline dot-yellow"></span> Tap your land, then yellow land to attack</li>
+                <li><svg class="ico" aria-hidden="true"><use href="#i-target"></use></svg> Timing bar: tap Attack in the gold = PERFECT boost, every round</li>
+                <li><svg class="ico" aria-hidden="true"><use href="#i-shield"></use></svg> Train your army in Upgrades = stronger attacks</li>
                 <li><svg class="ico" aria-hidden="true"><use href="#i-chest"></use></svg> Taking land can spawn a power-up!</li>
                 <li><svg class="ico" aria-hidden="true"><use href="#i-star"></use></svg> Guard your capital — lose it, lose 1/3 power</li>
                 <li><span class="dot-inline dot-brown"></span> Brown = native peoples</li>
@@ -718,6 +783,7 @@
 
           <section class="card side-card tech-card" aria-label="Upgrades">
             <h2>Upgrades</h2>
+            <p class="hint">Train your army = stronger attacks.</p>
             <div id="techList"></div>
           </section>
 
@@ -1256,6 +1322,15 @@
 
       var TECHS = [
         {
+          key: "training", title: "Army Training", icon: "shield",
+          levels: ["Rookies", "Trained", "Veterans", "Elite Guard"],
+          blurb: "Timing bar + attack dice",
+          benefits: ["Normal timing bar", "Bigger PERFECT zone",
+                     "+1 attack dice",
+                     "Biggest zone, slower bar, PERFECT +3, +1 dice"],
+          costs: [null, { food: 60, gold: 50 }, { food: 140, gold: 130 }, { food: 300, gold: 300 }]
+        },
+        {
           key: "tools", title: "Tools", icon: "hammer",
           levels: ["Wooden tools", "Iron tools", "Steel tools", "Master workshops"],
           blurb: "Cheaper building · more wood",
@@ -1270,7 +1345,7 @@
         {
           key: "weapons", title: "Weapons", icon: "swords",
           levels: ["Spears & bows", "Iron swords", "Crossbows", "Knights & longbows"],
-          blurb: "+1 to battle dice",
+          blurb: "+1 to all battle dice, attack + defence",
           costs: [null, { gold: 90, wood: 50 }, { gold: 220, wood: 120 }, { gold: 500, wood: 260 }]
         }
       ];
@@ -1486,6 +1561,9 @@
         else if (name === "lose") tone(196, 0.22, "sawtooth");
         else if (name === "capture") { tone(523, 0.12, "triangle"); tone(659, 0.12, "triangle", 0.1); tone(784, 0.2, "triangle", 0.2); }
         else if (name === "research") { tone(440, 0.12, "sine"); tone(660, 0.12, "sine", 0.11); tone(880, 0.22, "sine", 0.22); }
+        else if (name === "perfect") { tone(880, 0.1, "triangle"); tone(1175, 0.12, "triangle", 0.08); tone(1568, 0.22, "triangle", 0.16); }
+        else if (name === "good") tone(740, 0.12, "triangle");
+        else if (name === "miss") tone(240, 0.14, "square");
         else if (name === "powerup") { tone(784, 0.12, "triangle", 0.25); tone(988, 0.12, "triangle", 0.37); tone(1319, 0.24, "triangle", 0.49); }
       }
       function wait(ms) {
@@ -1870,6 +1948,7 @@
           chip("people", fmt(populationOf(PLAYER)), "People") +
           chip("shield", state.phase === "pick" ? "—" : fmt(powerOf(PLAYER)), "Power") +
           chip("star", state.capitalOf[PLAYER] >= 0 ? LANDS[state.capitalOf[PLAYER]].shortName : "—", "Capital") +
+          chip("shield", trainingName(PLAYER), "Army training") +
           chip("swords", state.phase === "play" ? state.attacksLeft : "—", "Attacks left") +
           (state.mode === "online"
             ? chip("trophy", moneyLeader() ? money(moneyLeader().gold) : "—",
@@ -2031,20 +2110,26 @@
       function renderTech() {
         var me = state.factions[PLAYER];
         document.getElementById("techList").innerHTML = TECHS.map(function (tech) {
-          var level = me.tech[tech.key];
+          var level = me.tech[tech.key] || 0;
           var maxed = level >= tech.levels.length - 1;
           var cost = maxed ? null : tech.costs[level + 1];
           var pips = tech.levels.map(function (_, i) {
             return '<i class="' + (i <= level ? "on" : "") + '"></i>';
           }).join("");
-          return '<div class="tech-row"><h3>' + icon(tech.icon) + " " + tech.title + ": " + esc(tech.levels[level]) + "</h3>" +
-            "<p>" + tech.blurb + "</p>" +
+          var blurb = tech.benefits
+            ? "Now: " + tech.benefits[level] + (maxed ? "" : " · Next: " + tech.benefits[level + 1])
+            : tech.blurb;
+          var btnLabel = tech.key === "training"
+            ? "Train to " + tech.levels[level + 1]
+            : tech.levels[level + 1];
+          return '<div class="tech-row' + (tech.key === "training" ? " army" : "") + '"><h3>' + icon(tech.icon) + " " + tech.title + ": " + esc(tech.levels[level]) + "</h3>" +
+            "<p>" + blurb + "</p>" +
             '<div class="tech-pips">' + pips + "</div>" +
             (maxed
               ? '<button class="btn" type="button" disabled>Best ' + icon("check") + '</button>'
               : '<button class="btn gold" type="button" data-tech="' + tech.key + '"' +
                 (state.phase !== "play" || !canAfford(PLAYER, cost) ? " disabled" : "") +
-                ">" + icon("up") + " " + esc(tech.levels[level + 1]) + " · " + costText(cost) + "</button>") +
+                ">" + icon("up") + " " + esc(btnLabel) + " · " + costText(cost) + "</button>") +
             "</div>";
         }).join("");
         document.querySelectorAll("[data-tech]").forEach(function (b) {
@@ -2080,11 +2165,119 @@
         return bonus;
       }
 
+      /* ===== Army training + timing bar =====
+         Training (Upgrades): Trained = bigger PERFECT zone,
+         Veterans = +1 attack dice, Elite Guard = biggest zone,
+         slower bar, PERFECT +3 instead of +2.
+         Every attack round the marker sweeps the bar. Tap Attack
+         (or the bar, or Space) to stop it: gold = PERFECT boost,
+         green = Good +1, outside = no boost. Boost adds to all
+         your attack dice for that round only. */
+      function trainingOf(f) {
+        if (f === NATIVE || !state.factions[f] || !state.factions[f].tech) return 0;
+        return Math.min(3, state.factions[f].tech.training || 0);
+      }
+      function trainingName(f) {
+        return ["Rookies", "Trained", "Veterans", "Elite Guard"][trainingOf(f)];
+      }
+      function attackBonus(f) { return trainingOf(f) >= 2 ? 1 : 0; }
+      function timingZones(f) {
+        var lvl = trainingOf(f);
+        return {
+          perfectHalf: lvl >= 3 ? 12 : lvl >= 1 ? 9 : 6,
+          goodHalf: lvl >= 3 ? 22 : lvl >= 1 ? 19 : 16,
+          perfectBoost: lvl >= 3 ? 3 : 2,
+          speed: lvl >= 3 ? 72 : 92   /* % of the bar per second */
+        };
+      }
+      var timing = { pos: 8, dir: 1, speed: 92, raf: 0, last: 0, running: false };
+      function paintTiming() {
+        var z = timingZones(PLAYER);
+        var good = document.getElementById("timingGood");
+        var perfect = document.getElementById("timingPerfect");
+        var marker = document.getElementById("timingMarker");
+        if (!good || !perfect || !marker) return;
+        good.style.left = (50 - z.goodHalf) + "%";
+        good.style.width = (z.goodHalf * 2) + "%";
+        perfect.style.left = (50 - z.perfectHalf) + "%";
+        perfect.style.width = (z.perfectHalf * 2) + "%";
+        marker.style.left = timing.pos + "%";
+        document.getElementById("timingPerfectLabel").textContent =
+          "Perfect +" + z.perfectBoost;
+      }
+      function timingTick(ts) {
+        if (!timing.running) return;
+        if (timing.last) {
+          var dt = Math.min(50, ts - timing.last) / 1000;
+          timing.pos += timing.dir * timing.speed * dt;
+          if (timing.pos >= 100) { timing.pos = 200 - timing.pos; timing.dir = -1; }
+          if (timing.pos <= 0) { timing.pos = -timing.pos; timing.dir = 1; }
+          timing.pos = Math.max(0, Math.min(100, timing.pos));
+          var marker = document.getElementById("timingMarker");
+          if (marker) marker.style.left = timing.pos + "%";
+        }
+        timing.last = ts;
+        timing.raf = requestAnimationFrame(timingTick);
+      }
+      function startTiming() {
+        if (timing.running) return;
+        var z = timingZones(PLAYER);
+        /* start away from the middle, heading for it — fresh every round */
+        timing.pos = Math.random() < 0.5
+          ? 4 + Math.random() * 26
+          : 70 + Math.random() * 26;
+        timing.dir = timing.pos < 50 ? 1 : -1;
+        var slow = window.matchMedia &&
+          window.matchMedia("(prefers-reduced-motion: reduce)").matches ? 0.65 : 1;
+        timing.speed = z.speed * (0.92 + Math.random() * 0.16) * slow;
+        timing.last = 0;
+        timing.running = true;
+        document.getElementById("timingLabel").textContent = "Tap Attack in the gold!";
+        document.getElementById("timingBoost").textContent = "";
+        document.getElementById("timingTrack").classList.remove("hit-perfect");
+        paintTiming();
+        timing.raf = requestAnimationFrame(timingTick);
+      }
+      function stopTiming() {
+        timing.running = false;
+        if (timing.raf) cancelAnimationFrame(timing.raf);
+        timing.raf = 0;
+      }
+      function captureTiming() {
+        stopTiming();
+        var z = timingZones(PLAYER);
+        var dist = Math.abs(timing.pos - 50);
+        var kind = dist <= z.perfectHalf ? "perfect"
+          : dist <= z.goodHalf ? "good" : "miss";
+        var boost = kind === "perfect" ? z.perfectBoost : kind === "good" ? 1 : 0;
+        var label = document.getElementById("timingLabel");
+        var boostEl = document.getElementById("timingBoost");
+        if (kind === "perfect") {
+          label.textContent = "PERFECT!";
+          boostEl.textContent = "+" + boost + " boost";
+          var track = document.getElementById("timingTrack");
+          track.classList.remove("hit-perfect");
+          void track.offsetWidth;
+          track.classList.add("hit-perfect");
+          sfx("perfect");
+        } else if (kind === "good") {
+          label.textContent = "Good!";
+          boostEl.textContent = "+1 boost";
+          sfx("good");
+        } else {
+          label.textContent = "Missed the bar";
+          boostEl.textContent = "no boost";
+          sfx("miss");
+        }
+        paintTiming();
+        return { kind: kind, boost: boost };
+      }
+
       function renderBattle() {
         var panel = document.getElementById("battlePanel");
         var b = state.battle;
         document.body.classList.toggle("battle-open", !!b);
-        if (!b) { panel.hidden = true; return; }
+        if (!b) { panel.hidden = true; stopTiming(); return; }
         panel.hidden = false;
         var src = state.territories[b.source], tgt = state.territories[b.target];
         document.getElementById("battleTitle").textContent =
@@ -2093,6 +2286,8 @@
           factionName(b.attacker) + " army " + src.troops + " vs " +
           factionName(b.defender) + " army " + tgt.troops + (tgt.castle ? " (castle)" : "") +
           " · Needs " + requiredArmy(b.target) + "+" +
+          (b.attacker === PLAYER ? " · Army: " + trainingName(PLAYER) +
+            (attackBonus(PLAYER) ? " (+1 dice)" : "") : "") +
           (state.capitalOf[b.defender] === b.target && b.defender !== NATIVE ? " · CAPITAL!" : "");
         var diceRow = document.getElementById("diceRow");
         if (b.aDice.length) {
@@ -2102,7 +2297,7 @@
             '<span class="dice-side"><span class="who">Defender</span>' +
               b.dDice.map(function (d) { return dieHTML(d, true, b.rolling); }).join("") + "</span>";
         } else {
-          diceRow.innerHTML = '<span style="font-weight:800;color:#bcd7ee">Biggest dice win. Ties = defender wins.</span>';
+          diceRow.innerHTML = '<span style="font-weight:800;color:#bcd7ee">Gold = PERFECT boost · Green = +1</span>';
         }
         document.getElementById("battleResult").textContent = b.result || "";
         var isPlayerBattle = b.attacker === PLAYER && state.phase !== "ai";
@@ -2115,6 +2310,16 @@
         document.getElementById("attackBtn").disabled = state.busy || src.troops < requiredArmy(b.target);
         document.getElementById("blitzBtn").disabled = state.busy || src.troops < requiredArmy(b.target);
         document.getElementById("closeBattleBtn").disabled = state.busy;
+        /* timing bar runs every round you can attack */
+        var canTime = isPlayerBattle && !moveMode &&
+          src.troops >= requiredArmy(b.target);
+        document.getElementById("timingWrap").hidden = !canTime;
+        if (canTime && !state.busy) {
+          paintTiming();
+          if (!timing.running) startTiming();
+        } else if (!state.busy) {
+          stopTiming();
+        }
         if (moveMode && state.pendingMove) {
           var slider = document.getElementById("moveSlider");
           slider.min = state.pendingMove.min;
@@ -2181,13 +2386,14 @@
         powerupTimer = setTimeout(function () { pop.hidden = true; }, 2750);
       }
 
-      function performRoll(source, target) {
+      function performRoll(source, target, timingHit) {
         var src = state.territories[source], tgt = state.territories[target];
         var attacker = src.owner, defender = tgt.owner;
         var aCount = Math.min(3, src.troops - 1);
         var dCount = Math.min(2 + (tgt.castle ? 1 : 0), tgt.troops);
         var aDice = [], dDice = [], i;
-        for (i = 0; i < aCount; i++) aDice.push(rollDie() + weaponBonus(attacker));
+        for (i = 0; i < aCount; i++) aDice.push(rollDie() + weaponBonus(attacker) +
+          attackBonus(attacker) + (timingHit ? timingHit.boost : 0));
         for (i = 0; i < dCount; i++) dDice.push(rollDie() + weaponBonus(defender) + (i === 0 ? defenceBonus(target, defender) : 0));
         aDice.sort(function (a, b) { return b - a; });
         dDice.sort(function (a, b) { return b - a; });
@@ -2246,11 +2452,17 @@
         }
         return { aDice: aDice, dDice: dDice, aLoss: aLoss, dLoss: dLoss, captured: captured,
                  attacker: attacker, defender: defender, capitalTaken: capitalTaken,
-                 capitalLoot: capitalLoot, powerup: powerup };
+                 capitalLoot: capitalLoot, powerup: powerup,
+                 boost: timingHit ? timingHit.boost : 0,
+                 kind: timingHit ? timingHit.kind : "" };
       }
 
       function describeRoll(res, target) {
-        var text = "Dice " + res.aDice.join(", ") + " vs " + res.dDice.join(", ") + " — ";
+        var text = "";
+        if (res.kind === "perfect") text += "PERFECT timing! +" + res.boost + " boost. ";
+        else if (res.kind === "good") text += "Good timing! +1 boost. ";
+        else if (res.kind === "miss") text += "Missed the bar — no boost. ";
+        text += "Dice " + res.aDice.join(", ") + " vs " + res.dDice.join(", ") + " — ";
         if (res.captured) text += factionName(res.attacker) + " took " + landLabel(target) + "!" +
           (res.capitalTaken ? " CAPITAL! They lose 1/3 power. Loot: " + money(res.capitalLoot) : "") +
           (res.powerup ? " Power-up spawned: " + res.powerup.text : "");
@@ -2275,6 +2487,19 @@
         var dx = Math.min(Math.abs(la.lon - lb.lon), 360 - Math.abs(la.lon - lb.lon));
         return Math.hypot(dx, la.lat - lb.lat);
       }
+      /* Which continent a land is on (rough boxes — good enough to
+         put one AI on the far side of the player's continent). */
+      function continentOf(id) {
+        var lon = LANDS[id].lon, lat = LANDS[id].lat;
+        if (lon >= 110 && lat <= -10) return "Oceania";
+        if (lon < 0 && lat >= 72) return "North America";      /* Greenland */
+        if (lon <= -30) return lat >= 12 ? "North America" : "South America";
+        if (lon < -25 && lat < 0) return "South America";      /* east Brazil */
+        if (lon >= 36 && lat <= 12) return "Africa";           /* East Africa + Madagascar */
+        if (lat >= 36 && lon >= -25 && lon <= 45) return "Europe";
+        if (lon >= -18 && lon <= 36 && lat < 36) return "Africa";
+        return "Asia";
+      }
 
       function foundCivilization(startId) {
         /* online setup: real players + their nation names */
@@ -2295,26 +2520,48 @@
         var cap = state.territories[startId];
         cap.owner = PLAYER; cap.troops = 22; cap.settlement = 1; cap.farm = 1; cap.castle = false;
         state.capitalOf[PLAYER] = startId;
-        /* AI capitals: as far from everyone else as possible */
+        /* AI capitals: one AI starts on the opposite side of the
+           player's continent (far across it), the rest spread out
+           as far from everyone else as possible. Online, that AI is
+           a fill-in nation, never a friend's slot. */
+        var myContinent = continentOf(startId);
+        var oppositeF = state.mode === "online"
+          ? Math.min(5, state.humanNames.length) : 1;
+        var order = [oppositeF];
+        for (var of2 = 1; of2 <= 5; of2++) if (of2 !== oppositeF) order.push(of2);
         var placed = [startId];
-        for (var f = 1; f <= 5; f++) {
+        order.forEach(function (f) {
           var best = -1, bestScore = -Infinity;
           for (var i = 0; i < TOTAL; i++) {
             if (state.territories[i].owner !== NATIVE) continue;
-            var minD = Infinity;
-            placed.forEach(function (p) { minD = Math.min(minD, landDistance(i, p)); });
-            var score = minD + seeded(LANDS[i].row, LANDS[i].col, f) * 18;
+            var score;
+            if (f === oppositeF) {
+              if (continentOf(i) !== myContinent) continue;
+              score = landDistance(i, startId) * 2 +
+                seeded(LANDS[i].row, LANDS[i].col, f) * 10;
+            } else {
+              var minD = Infinity;
+              placed.forEach(function (p) { minD = Math.min(minD, landDistance(i, p)); });
+              score = minD + seeded(LANDS[i].row, LANDS[i].col, f) * 18;
+            }
             if (LANDS[i].terrain === "snow" || LANDS[i].terrain === "desert") score -= 26;
             if (LANDS[i].terrain === "plains" || LANDS[i].terrain === "forest") score += 8;
             if (LANDS[i].tier === "country") score -= 30;
             if (LANDS[i].tier === "state") score -= 14;
             if (score > bestScore) { bestScore = score; best = i; }
           }
+          if (best < 0) {  /* no land left on that continent: anywhere */
+            for (var j = 0; j < TOTAL; j++) {
+              if (state.territories[j].owner === NATIVE) { best = j; break; }
+            }
+          }
           var t = state.territories[best];
           t.owner = f; t.troops = 22; t.settlement = 1; t.farm = 1; t.castle = false;
           state.capitalOf[f] = best;
           placed.push(best);
-        }
+        });
+        state.oppositeAI = oppositeF;
+        state.myContinent = myContinent;
         state.phase = "play";
         state.selected = startId;
         state.attacksLeft = attacksPerYear(PLAYER);
@@ -2325,7 +2572,9 @@
                                    : " · Win: 1/4 map + $10M");
         addLog(factionName(PLAYER) + " capital: " + LANDS[startId].placeName, PLAYER);
         for (var g = 1; g <= 5; g++) {
-          addLog(factionName(g) + " capital: " + LANDS[state.capitalOf[g]].placeName, g);
+          addLog(factionName(g) + " capital: " + LANDS[state.capitalOf[g]].placeName +
+            (g === state.oppositeAI
+              ? " — far side of " + state.myContinent + "!" : ""), g);
         }
         sfx("capture");
         centreOnLand(startId, 1150);
@@ -2388,7 +2637,7 @@
             aDice: [], dDice: [], result: "", rolling: false, counted: false
           };
           state.fighterA = sel; state.fighterD = id;
-          state.message = "Battle! Tap Attack!";
+          state.message = "Battle! Tap Attack in the gold!";
           render();
           document.getElementById("battlePanel").scrollIntoView({ block: "nearest", behavior: "smooth" });
           return;
@@ -2466,14 +2715,17 @@
         var tech = null;
         TECHS.forEach(function (x) { if (x.key === key) tech = x; });
         var me = state.factions[PLAYER];
-        var level = me.tech[key];
+        var level = me.tech[key] || 0;
         if (level >= tech.levels.length - 1) return;
         var cost = tech.costs[level + 1];
         if (!canAfford(PLAYER, cost)) return;
         pay(PLAYER, cost);
-        me.tech[key]++;
-        state.message = tech.levels[level + 1] + " — " + tech.blurb;
-        addLog("Year " + state.year + ": " + factionName(PLAYER) + " researched " + tech.levels[level + 1] + ".", PLAYER);
+        me.tech[key] = level + 1;
+        state.message = tech.levels[level + 1] + " — " +
+          (tech.benefits ? tech.benefits[level + 1] : tech.blurb);
+        addLog("Year " + state.year + ": " + factionName(PLAYER) +
+          (key === "training" ? " trained its army to " : " researched ") +
+          tech.levels[level + 1] + ".", PLAYER);
         sfx("research");
         render();
       }
@@ -2481,8 +2733,18 @@
       async function playerAttack(blitz) {
         var b = state.battle;
         if (!b || state.busy) return;
+        if (!b.counted && state.attacksLeft <= 0) return;
+        if (state.territories[b.source].troops < requiredArmy(b.target)) return;
+        /* stop the timing bar — this round's boost */
+        var timingHit = null;
+        if (blitz) {
+          stopTiming();
+          document.getElementById("timingLabel").textContent = "Blitz — no timing boost";
+          document.getElementById("timingBoost").textContent = "";
+        } else {
+          timingHit = captureTiming();
+        }
         if (!b.counted) {
-          if (state.attacksLeft <= 0) return;
           state.attacksLeft--;
           b.counted = true;
         }
@@ -2497,7 +2759,7 @@
           render();
           await wait(320);
           if (id !== gameId) return;
-          var res = performRoll(b.source, b.target);
+          var res = performRoll(b.source, b.target, timingHit);
           b.aDice = res.aDice; b.dDice = res.dDice; b.rolling = false;
           b.result = describeRoll(res, b.target);
           if (res.captured) {
@@ -2530,7 +2792,9 @@
             break;
           }
           render();
-          if (blitz) await wait(420);
+          /* pause so you can see the dice + where the marker stopped,
+             then the bar starts again for the next round */
+          await wait(blitz ? 420 : 700);
           if (id !== gameId) return;
         } while (blitz);
         state.busy = false;
@@ -2554,6 +2818,7 @@
       }
       function closeBattle() {
         if (state.busy) return;
+        stopTiming();
         state.battle = null;
         state.fighterA = null; state.fighterD = null;
         state.message = "Build, attack, or end the year →";
@@ -2579,13 +2844,15 @@
 
         /* research sometimes */
         TECHS.forEach(function (tech) {
-          var level = me.tech[tech.key];
+          var level = me.tech[tech.key] || 0;
           if (level < tech.levels.length - 1 && Math.random() < 0.4) {
             var cost = tech.costs[level + 1];
             if (canAfford(f, cost)) {
               pay(f, cost);
-              me.tech[tech.key]++;
-              addLog(factionName(f) + " researched " + tech.levels[level + 1] + ".", f);
+              me.tech[tech.key] = level + 1;
+              addLog(factionName(f) +
+                (tech.key === "training" ? " trained its army to " : " researched ") +
+                tech.levels[level + 1] + ".", f);
             }
           }
         });
@@ -2628,7 +2895,8 @@
               var target = state.territories[n];
               if (target.owner === f) return;
               if (t.troops < requiredArmy(n)) return;  /* bigger army = bigger places */
-              var edge = t.troops - target.troops + weaponBonus(f) * 3 - weaponBonus(target.owner) * 3;
+              var edge = t.troops - target.troops + weaponBonus(f) * 3 - weaponBonus(target.owner) * 3 +
+                attackBonus(f) * 3;
               if (edge < 2) return;
               var score = edge + Math.random() * 4 + (target.owner === NATIVE ? 2 : 0);
               if (state.difficulty === "hard" && target.owner === PLAYER) score += 3;
@@ -2894,6 +3162,11 @@
         state.capitalOf = data.capitalOf;
         state.stats = data.stats;
         state.factions = data.factions;
+        /* old saves have no army training yet */
+        state.factions.forEach(function (fac) {
+          if (!fac.tech) fac.tech = { tools: 0, farming: 0, weapons: 0, training: 0 };
+          if (fac.tech.training === undefined) fac.tech.training = 0;
+        });
         if (Array.isArray(data.factionNames)) {
           state.factionNames = state.factionNames.map(function (def, i) {
             return typeof data.factionNames[i] === "string" && data.factionNames[i].trim()
@@ -2964,7 +3237,7 @@
             };
           }),
           factions: [0,1,2,3,4,5,6].map(function () {
-            return { food: 140, gold: 120, wood: 100, tech: { tools: 0, farming: 0, weapons: 0 } };
+            return { food: 140, gold: 120, wood: 100, tech: { tools: 0, farming: 0, weapons: 0, training: 0 } };
           }),
           factionNames: FACTIONS.map(function (f) { return f.name; }),
           factionStats: [0,1,2,3,4,5,6].map(function () { return { captured: 0, won: 0, lost: 0 }; }),
@@ -3061,6 +3334,7 @@
       }
       function showMenu() {
         hideHowto();
+        stopTiming();
         if (state) snapshots[currentMode] = captureSnapshot();
         document.getElementById("singleProgress").textContent = progressText("single");
         document.getElementById("onlineProgress").textContent = progressText("online");
@@ -3077,13 +3351,17 @@
         var steps = mode === "online"
           ? [["star", "Tap a place to start. That's your capital."],
              ["house", "Build farms + towns. Get money."],
-             ["swords", "Grow your army. Attack yellow land."],
+             ["flag", "One AI starts far across your continent."],
+             ["swords", "Grow + train your army. Attack yellow land."],
+             ["target", "Tap Attack in the gold = PERFECT boost!"],
              ["chest", "Taking land can spawn a power-up!"],
              ["letter", "Done your year? Send friend the turn code."],
              ["trophy", "1 week. Most money wins!"]]
           : [["star", "Tap a place to start. That's your capital."],
              ["house", "Build farms + towns. Get money."],
-             ["swords", "Grow your army. Attack yellow land."],
+             ["flag", "One AI starts far across your continent."],
+             ["swords", "Grow + train your army. Attack yellow land."],
+             ["target", "Tap Attack in the gold = PERFECT boost!"],
              ["chest", "Taking land can spawn a power-up!"],
              ["trophy", "Win: 1/4 of the map + $10,000,000"]];
         var emblem = document.getElementById("howtoEmblem");
@@ -3147,6 +3425,16 @@
         btn.addEventListener("click", primaryAction);
       });
       document.getElementById("attackBtn").addEventListener("click", function () { playerAttack(false); });
+      document.getElementById("timingTrack").addEventListener("click", function () { playerAttack(false); });
+      document.addEventListener("keydown", function (ev) {
+        if (ev.code !== "Space" || ev.repeat) return;
+        var tag = document.activeElement && document.activeElement.tagName;
+        if (tag === "INPUT" || tag === "TEXTAREA" || tag === "SELECT") return;
+        if (!state || !state.battle || state.busy || state.phase !== "play") return;
+        if (document.getElementById("howtoOverlay").hidden === false) return;
+        ev.preventDefault();
+        playerAttack(false);
+      });
       document.getElementById("blitzBtn").addEventListener("click", function () { playerAttack(true); });
       document.getElementById("closeBattleBtn").addEventListener("click", closeBattle);
       document.getElementById("confirmMoveBtn").addEventListener("click", confirmMove);
