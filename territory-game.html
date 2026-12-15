@@ -1,0 +1,3380 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+    <meta name="color-scheme" content="light dark" />
+    <link rel="icon" href="data:," />
+    <title>Territory Game — World Civilization</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link href="https://fonts.googleapis.com/css2?family=Cinzel:wght@600;700;800&family=Nunito:wght@500;700;800;900&display=swap" rel="stylesheet" />
+    <style>
+      * { box-sizing: border-box; }
+      [hidden] { display: none !important; }
+      :root {
+        color-scheme: light dark;
+        --bg: #d9e8f2; --card: #ffffff; --card-2: #eef4ea; --text: #1c2a1e;
+        --muted: #5a6d5e; --line: #bfd3c2; --shadow: 0 10px 28px rgba(24,58,40,.18);
+        --btn: #2e7d46; --btn-text: #ffffff; --gold: #b8860b;
+      }
+      @media (prefers-color-scheme: dark) {
+        :root {
+          --bg: #0b1a24; --card: #14262e; --card-2: #10202a; --text: #eef5ee;
+          --muted: #a9bfae; --line: #2b4750; --shadow: 0 10px 28px rgba(0,0,0,.45);
+          --btn: #35a05a;
+        }
+      }
+      html { -webkit-text-size-adjust: 100%; }
+      body {
+        margin: 0; font-family: "Nunito", system-ui, -apple-system, "Segoe UI", sans-serif;
+        background: var(--bg); color: var(--text);
+        padding-bottom: max(env(safe-area-inset-bottom, 0px), var(--bottom-padding, 0px));
+      }
+      button, select, input, textarea { font: inherit; }
+      button { cursor: pointer; }
+      button:disabled { cursor: not-allowed; opacity: .5; }
+      :focus-visible { outline: 3px solid #ffb020; outline-offset: 2px; }
+      .wrap { max-width: 1280px; margin: 0 auto; padding: 16px 16px 28px; }
+      .topbar { display: flex; flex-wrap: wrap; align-items: flex-end; gap: 12px 20px; margin-bottom: 12px; }
+      .topbar .titles { flex: 1 1 300px; min-width: 0; }
+      h1 { font-family: "Cinzel", Georgia, serif; font-size: clamp(26px, 5vw, 40px); line-height: 1.05; margin: 0; }
+      .subtitle { margin: 4px 0 0; color: var(--muted); font-weight: 700; font-size: 15px; }
+      .top-controls { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
+      .top-controls label { font-size: 13px; font-weight: 800; color: var(--muted); }
+      select, .name-input, textarea {
+        min-height: 44px; border: 2px solid var(--line); border-radius: 12px;
+        background: var(--card); color: var(--text); padding: 8px 10px; font-weight: 800;
+      }
+      .btn {
+        min-height: 44px; border: 0; border-radius: 12px; padding: 10px 16px;
+        background: var(--card); color: var(--text); font-weight: 900;
+        box-shadow: inset 0 0 0 2px var(--line);
+      }
+      .btn:hover:not(:disabled) { filter: brightness(1.05); }
+      .btn.primary { background: var(--btn); color: var(--btn-text); box-shadow: 0 4px 0 rgba(0,0,0,.25); }
+      .btn.primary:active:not(:disabled) { transform: translateY(2px); box-shadow: 0 2px 0 rgba(0,0,0,.25); }
+      .btn.danger { background: #c63a2e; color: #fff; box-shadow: 0 4px 0 rgba(0,0,0,.25); }
+      .btn.gold { background: #e8a812; color: #3a2700; box-shadow: 0 4px 0 rgba(0,0,0,.25); }
+      .btn.small { min-height: 40px; padding: 8px 12px; font-size: 14px; }
+
+      .status {
+        display: flex; align-items: center; gap: 12px; border-radius: 16px;
+        padding: 12px 16px; margin-bottom: 10px; background: #24507a; color: #fff;
+        box-shadow: var(--shadow); transition: background .3s;
+      }
+      .status .year {
+        flex: 0 0 auto; background: rgba(255,255,255,.22); border-radius: 999px;
+        padding: 4px 14px; font-weight: 900; font-size: 14px; white-space: nowrap;
+        font-family: "Cinzel", Georgia, serif;
+      }
+      .status p { margin: 0; font-weight: 800; font-size: clamp(15px, 2.6vw, 18px); line-height: 1.3; }
+
+      .resources { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 12px; }
+      .res-chip {
+        flex: 1 1 120px; background: var(--card); border: 2px solid var(--line);
+        border-radius: 14px; padding: 8px 12px; box-shadow: var(--shadow);
+      }
+      .res-chip b { display: block; font-size: 20px; line-height: 1.15; }
+      .res-chip span { font-size: 12.5px; font-weight: 800; color: var(--muted); }
+
+      .layout { display: grid; grid-template-columns: minmax(0, 1fr) 370px; gap: 16px; align-items: start; }
+      .card { background: var(--card); border: 2px solid var(--line); border-radius: 20px; box-shadow: var(--shadow); }
+      .map-card { padding: 12px; position: relative; }
+      .map-wrap { position: relative; border-radius: 14px; overflow: hidden; background: #144a73; }
+      svg.map { display: block; width: 100%; aspect-ratio: 2.05 / 1; max-height: 720px; touch-action: none; cursor: grab; }
+      svg.map:active { cursor: grabbing; }
+      .territory { cursor: pointer; }
+      .territory .land { stroke: rgba(10,40,30,.35); stroke-width: 1.4; }
+      .territory:hover .land { stroke: #ffffff; stroke-width: 3; }
+      .territory.selected .land { stroke: #ffffff; stroke-width: 5; }
+      .territory.targetable .land { stroke: #ffe45e; stroke-width: 4; stroke-dasharray: 10 6; animation: march 1s linear infinite; }
+      .territory.fighter-a .land { stroke: #ffffff; stroke-width: 5; }
+      .territory.fighter-d .land { stroke: #ff3b30; stroke-width: 5; }
+      @keyframes march { to { stroke-dashoffset: -32; } }
+      .terr-icon { pointer-events: none; display: none; }
+      /* Hand-drawn medieval icons (inline SVG sprite below) — no emoji. */
+      .ico { width: 1.18em; height: 1.18em; vertical-align: -0.24em; flex: 0 0 auto; }
+      .ico-sm { width: 1em; height: 1em; vertical-align: -0.16em; }
+      .dot-inline { display: inline-block; width: .78em; height: .78em; border-radius: 50%;
+        vertical-align: -0.08em; box-shadow: inset 0 0 0 2px rgba(0,0,0,.25); }
+      .dot-yellow { background: #ffe45e; } .dot-red { background: #ff3b30; } .dot-brown { background: #9a7b4f; }
+      .emblem { width: 78px; height: 78px; border-radius: 50%; display: grid; place-items: center;
+        background: radial-gradient(circle at 35% 30%, #fdf3d0, #ecd9a0 70%, #dfc078);
+        border: 3px solid #a97c1e; box-shadow: inset 0 0 0 3px rgba(255,255,255,.55), 0 6px 14px rgba(60,40,0,.25);
+        color: #5b3d08; }
+      .emblem .ico { width: 46px; height: 46px; vertical-align: 0; }
+      .emblem.blue { color: #1d4e89; border-color: #24507a;
+        background: radial-gradient(circle at 35% 30%, #eaf3ff, #bcd7f5 70%, #93bde8); }
+      .troop-badge { fill: #0d2440; stroke: #fff; stroke-width: 2.5; pointer-events: none; display: none; }
+      .troop-count {
+        font-weight: 900; font-size: 17px; fill: #fff; text-anchor: middle;
+        dominant-baseline: central; pointer-events: none; display: none;
+      }
+      svg.zoom-mid .troop-badge, svg.zoom-mid .troop-count { display: block; }
+      svg.zoom-in .troop-badge, svg.zoom-in .troop-count, svg.zoom-in .terr-icon { display: block; }
+      .continent-label {
+        font-family: "Cinzel", Georgia, serif; font-weight: 700; font-size: 64px;
+        fill: rgba(255,255,255,.75); text-anchor: middle; pointer-events: none;
+        letter-spacing: 6px; paint-order: stroke; stroke: rgba(8,30,52,.45); stroke-width: 6px;
+      }
+      .ocean-label {
+        font-family: "Cinzel", Georgia, serif; font-style: italic; font-size: 52px;
+        fill: rgba(255,255,255,.55); text-anchor: middle; pointer-events: none; letter-spacing: 4px;
+      }
+      .map-toolbar {
+        display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin-bottom: 10px;
+      }
+      .map-controls { display: flex; flex-wrap: wrap; gap: 6px; margin-left: auto; }
+      .map-controls button {
+        min-width: 46px; height: 44px; border-radius: 12px; border: 2px solid var(--line);
+        background: var(--card-2); color: var(--text); font-size: 22px; font-weight: 900; line-height: 1;
+        padding: 0 12px;
+      }
+      .map-controls button.wide { font-size: 13px; }
+      .map-hint { font-size: 13.5px; font-weight: 800; color: var(--muted); }
+      .legend { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 12px; }
+      .legend-chip {
+        flex: 1 1 160px; background: var(--card-2); border: 2px solid var(--line);
+        border-radius: 12px; padding: 8px 12px; font-size: 13px; font-weight: 800; line-height: 1.45;
+      }
+
+.powerup-pop .ico { width: 1.35em; height: 1.35em; vertical-align: -0.34em; }
+      .powerup-pop {
+        position: absolute; z-index: 10; transform: translate(-50%, -115%);
+        background: #fff3cf; color: #3a2700; border: 3px solid #e8a812;
+        border-radius: 999px; padding: 8px 15px; font-weight: 900; font-size: 16px;
+        white-space: nowrap; pointer-events: none;
+        box-shadow: 0 10px 24px rgba(0,0,0,.35);
+      }
+      .powerup-pop.show { animation: powerup-pop 2.7s ease forwards; }
+      @keyframes powerup-pop {
+        0% { opacity: 0; transform: translate(-50%, -55%) scale(.6); }
+        12% { opacity: 1; transform: translate(-50%, -122%) scale(1.12); }
+        24% { transform: translate(-50%, -115%) scale(1); }
+        80% { opacity: 1; }
+        100% { opacity: 0; transform: translate(-50%, -155%) scale(1); }
+      }
+      @media (max-width: 520px) { .powerup-pop { font-size: 14px; padding: 7px 11px; } }
+
+      .battle {
+        position: absolute; left: 10px; right: 10px; bottom: 10px; z-index: 9;
+        background: rgba(10,28,48,.97); color: #fff; border-radius: 16px;
+        border: 2px solid rgba(255,255,255,.35); padding: 12px 14px;
+        box-shadow: 0 14px 34px rgba(0,0,0,.45);
+      }
+      .battle h2 { font-family: "Cinzel", Georgia, serif; margin: 0 0 2px; font-size: 19px; line-height: 1.2; }
+      .battle .vs { margin: 0; color: #bcd7ee; font-weight: 700; font-size: 14px; }
+      .dice-row { display: flex; flex-wrap: wrap; gap: 14px 26px; margin: 10px 0 4px; align-items: center; }
+      .dice-side { display: flex; align-items: center; gap: 8px; }
+      .dice-side .who { font-size: 12px; font-weight: 900; text-transform: uppercase; letter-spacing: .6px; color: #bcd7ee; }
+      .die { width: 40px; height: 40px; border-radius: 9px; background: #fff; position: relative; box-shadow: 0 3px 0 rgba(0,0,0,.35); flex: 0 0 auto; }
+      .die.defender { background: #ffd9d9; }
+      .die .pip { position: absolute; width: 8px; height: 8px; border-radius: 50%; background: #14263f; transform: translate(-50%,-50%); }
+      .die.defender .pip { background: #8f1d22; }
+      .die.rolling { animation: shake .3s ease-in-out; }
+      @keyframes shake { 0%,100% { transform: rotate(0); } 25% { transform: rotate(-9deg) translateY(-3px); } 60% { transform: rotate(8deg); } }
+      .battle .result { margin: 6px 0 0; font-weight: 800; font-size: 15px; line-height: 1.35; min-height: 20px; }
+      .battle .actions { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 10px; }
+      .battle .actions .btn { flex: 1 1 auto; }
+      .move-row { display: flex; align-items: center; gap: 12px; margin-top: 10px; flex-wrap: wrap; }
+      .move-row input[type="range"] { flex: 1 1 160px; min-height: 44px; accent-color: #ffb020; }
+      .move-row .move-num { font-size: 24px; font-weight: 900; background: rgba(255,255,255,.15); border-radius: 10px; padding: 2px 14px; }
+
+      .end-overlay {
+        position: absolute; inset: 0; z-index: 11; display: flex; align-items: center;
+        justify-content: center; padding: 18px; background: rgba(7,22,40,.8);
+      }
+      .end-box { background: var(--card); color: var(--text); border-radius: 20px; padding: 24px; max-width: 440px; width: 100%; text-align: center; box-shadow: var(--shadow); }
+      .end-box .emblem { margin: 0 auto; }
+      .end-box h2 { font-family: "Cinzel", Georgia, serif; font-size: 32px; margin: 8px 0 6px; }
+      .end-box p { margin: 0 0 16px; color: var(--muted); font-weight: 700; line-height: 1.45; }
+      .end-box .btn { width: 100%; font-size: 17px; padding: 14px; }
+
+      aside { display: flex; flex-direction: column; gap: 16px; min-width: 0; }
+      .side-card { padding: 16px; }
+      .side-card h2 { font-family: "Cinzel", Georgia, serif; margin: 0 0 4px; font-size: 21px; line-height: 1.15; }
+      .side-card .hint { margin: 0 0 12px; color: var(--muted); font-weight: 700; font-size: 14px; line-height: 1.4; }
+      .dot { width: 12px; height: 12px; border-radius: 50%; flex: 0 0 auto; box-shadow: inset 0 0 0 2px rgba(0,0,0,.18); display: inline-block; }
+
+      .board-row { display: grid; grid-template-columns: 30px 14px minmax(0,1fr) auto; align-items: center; gap: 9px; padding: 9px 10px; border-radius: 12px; }
+      .board-row + .board-row { margin-top: 4px; }
+      .board-row.leader { background: var(--card-2); box-shadow: inset 0 0 0 2px #e8a812; }
+      .board-row.dead { opacity: .5; }
+      .board-row .rank { font-size: 18px; font-weight: 900; text-align: center; color: #a97c1e; }
+      .board-row .who { min-width: 0; }
+      .board-row .name { font-weight: 900; font-size: 15px; line-height: 1.25; }
+      .board-row .bar { height: 8px; border-radius: 99px; background: var(--line); margin-top: 4px; overflow: hidden; }
+      .board-row .bar i { display: block; height: 100%; border-radius: 99px; transition: width .5s ease; }
+      .board-row .nums { text-align: right; font-weight: 900; font-size: 15px; line-height: 1.25; white-space: nowrap; }
+      .board-row .nums small { display: block; color: var(--muted); font-weight: 700; font-size: 12px; }
+      .you-tag { background: #2f7df6; color: #fff; font-size: 11px; font-weight: 900; border-radius: 99px; padding: 1px 8px; vertical-align: 2px; margin-left: 4px; }
+
+      .stats-row { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; margin-top: 12px; }
+      .stat { background: var(--card-2); border-radius: 12px; padding: 8px 6px; text-align: center; }
+      .stat b { display: block; font-size: 20px; line-height: 1.1; }
+      .stat span { font-size: 11.5px; font-weight: 800; color: var(--muted); }
+
+      .name-row { display: flex; gap: 8px; align-items: center; margin-bottom: 12px; }
+      .name-row label { font-weight: 900; font-size: 14px; flex: 0 0 auto; }
+      .name-input { flex: 1 1 auto; min-width: 0; }
+      .phase-line { font-weight: 800; line-height: 1.45; margin: 0 0 12px; }
+      .controls .btn.primary { width: 100%; font-size: 17px; padding: 14px; }
+      .start-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-top: 10px; }
+
+      .build-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-top: 10px; }
+      .build-btn { text-align: left; line-height: 1.3; padding: 10px 12px; }
+      .build-btn b { display: block; font-size: 15px; }
+      .build-btn span { font-size: 12.5px; color: var(--muted); font-weight: 800; }
+      .land-facts { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-top: 10px; }
+      .fact { background: var(--card-2); border-radius: 12px; padding: 8px 12px; font-weight: 800; font-size: 14px; line-height: 1.4; }
+      .fact span { display: block; color: var(--muted); font-size: 12px; }
+
+      .tech-row { border: 2px solid var(--line); border-radius: 14px; padding: 12px; margin-top: 10px; }
+      .tech-row h3 { margin: 0; font-size: 16px; }
+      .tech-row p { margin: 3px 0 8px; color: var(--muted); font-weight: 700; font-size: 13.5px; line-height: 1.4; }
+      .tech-pips { display: flex; gap: 5px; margin: 6px 0 10px; }
+      .tech-pips i { flex: 1; height: 9px; border-radius: 99px; background: var(--line); }
+      .tech-pips i.on { background: #e8a812; }
+      .tech-row .btn { width: 100%; }
+
+      details.how { margin-top: 14px; border-top: 2px solid var(--line); padding-top: 10px; }
+      details.how summary { cursor: pointer; font-weight: 900; min-height: 36px; display: flex; align-items: center; }
+      details.how ol { margin: 8px 0 4px; padding-left: 22px; line-height: 1.55; font-weight: 600; }
+      details.how p { margin: 8px 0 0; line-height: 1.5; font-weight: 600; color: var(--muted); font-size: 14px; }
+      textarea.save-box { width: 100%; min-height: 76px; font-size: 12px; font-weight: 600; margin-top: 8px; }
+      .save-row { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 8px; }
+      .save-row .btn { flex: 1 1 auto; }
+
+      .log { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 7px; }
+      .log li { background: var(--card-2); border-radius: 10px; padding: 8px 11px; font-size: 14px; font-weight: 700; line-height: 1.4; display: flex; gap: 8px; align-items: flex-start; }
+      .log li .dot { margin-top: 4px; }
+
+      .mobile-actions { display: none; }
+
+      /* ===== Mode menu ===== */
+      .menu-head { max-width: 760px; margin: 18px auto 20px; text-align: center; }
+      .menu-head h1 { font-size: clamp(32px, 6vw, 52px); }
+      .menu-head p { color: var(--muted); font-weight: 700; font-size: clamp(15px, 2.6vw, 18px); line-height: 1.5; margin: 10px 0 0; }
+      .mode-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 18px; max-width: 1020px; margin: 0 auto; align-items: start; }
+      .mode-card { padding: 24px; position: relative; overflow: hidden; }
+      .mode-card::before { content: ""; position: absolute; inset: 0 0 auto 0; height: 10px; background: #2f7df6; }
+      .mode-card.online::before { background: #e8a812; }
+      .mode-card .emblem { margin-top: 8px; }
+      .mode-card h2 { font-family: "Cinzel", Georgia, serif; font-size: clamp(24px, 4vw, 32px); margin: 10px 0 6px; line-height: 1.1; }
+      .mode-card > p { color: var(--muted); font-weight: 700; line-height: 1.5; margin: 0 0 12px; }
+      .mode-card ul { margin: 0 0 18px; padding: 0; list-style: none; font-weight: 800; font-size: 17px; }
+      .mode-card li { background: var(--card-2); border-radius: 12px; padding: 10px 14px; margin-bottom: 8px; }
+      .mode-card .btn.primary { width: 100%; font-size: 18px; padding: 15px; }
+      .mode-progress { text-align: center; font-weight: 900; color: var(--muted); margin: 12px 0 0; min-height: 22px; }
+      .menu-note { max-width: 760px; margin: 20px auto 0; text-align: center; color: var(--muted); font-weight: 700; line-height: 1.55; }
+      .mode-badge { background: #24507a; color: #fff; border-radius: 999px; padding: 5px 13px; font-weight: 900; font-size: 13px; white-space: nowrap; }
+      .mode-badge.online { background: #9a6a00; }
+      .pass-panel { background: #fff3cf; color: #3a2700; border: 3px solid #e8a812; border-radius: 18px; padding: 16px 18px; margin-bottom: 12px; box-shadow: var(--shadow); }
+      @media (prefers-color-scheme: dark) { .pass-panel { background: #3a2f10; color: #ffe9a8; } }
+      .pass-panel h2 { font-family: "Cinzel", Georgia, serif; margin: 0 0 4px; font-size: 24px; }
+      .pass-panel p { margin: 0 0 12px; font-weight: 800; line-height: 1.5; }
+      .pass-panel .save-row .btn { flex: 1 1 180px; padding: 13px; font-size: 16px; }
+      .online-setup { background: var(--card-2); border: 2px solid var(--line); border-radius: 14px; padding: 12px; margin-bottom: 12px; }
+      .online-setup h3 { margin: 0 0 4px; font-size: 16px; }
+      .online-setup p { margin: 0 0 10px; color: var(--muted); font-weight: 700; font-size: 13.5px; line-height: 1.45; }
+      .online-setup .name-row { margin-bottom: 8px; }
+      /* No place-name text on the map — it cluttered the view and made
+         zooming laggy. Tap a place to see its name in the side panel.
+         Continent/ocean names only show on the whole-world view. */
+      svg.zoomed .continent-label, svg.zoomed .ocean-label { display: none; }
+      .territory.too-big .land { stroke: #ff3b30; stroke-width: 3.5; stroke-dasharray: 6 6; }
+      @media (max-width: 760px) { .mode-grid { grid-template-columns: 1fr; } .mode-card { padding: 20px; } }
+      .account-card { max-width: 620px; margin: 20px auto 0; padding: 16px 22px; }
+      .account-details summary { cursor: pointer; font-weight: 900; font-size: 18px; min-height: 36px; display: flex; align-items: center; }
+      .account-details summary span { color: var(--muted); font-size: 14px; margin-left: 6px; }
+      .account-note { margin-top: 8px !important; }
+      .account-card h2 { font-family: "Cinzel", Georgia, serif; margin: 0 0 4px; font-size: 24px; }
+      .account-card p { margin: 0 0 12px; color: var(--muted); font-weight: 700; line-height: 1.5; font-size: 14.5px; }
+      .account-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+      .account-grid label { font-weight: 900; font-size: 13.5px; display: block; margin-bottom: 4px; }
+      .account-grid input { width: 100%; min-height: 46px; border: 2px solid var(--line); border-radius: 12px; background: var(--card); color: var(--text); padding: 8px 11px; font-weight: 800; }
+      .account-actions { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 12px; }
+      .account-actions .btn { flex: 1 1 150px; padding: 12px; }
+      .account-status { margin: 12px 0 0 !important; font-weight: 900 !important; color: var(--text) !important; }
+      @media (max-width: 560px) { .account-grid { grid-template-columns: 1fr; } }
+      @media (max-width: 960px) {
+        .layout { grid-template-columns: minmax(0, 1fr); }
+        aside { display: contents; }
+        .map-card { order: 1; } .land-card { order: 2; } .controls-card { order: 3; }
+        .tech-card { order: 4; } .board-card { order: 5; } .log-card { order: 6; }
+        svg.map { aspect-ratio: 1.2 / 1; }
+      }
+      @media (max-width: 640px) {
+        .status { flex-direction: column; align-items: flex-start; gap: 8px; }
+        .res-chip { flex: 1 1 100px; padding: 7px 10px; }
+        .res-chip b { font-size: 17px; }
+      }
+      @media (max-width: 520px) {
+        .wrap { padding: 12px 10px 20px; }
+        .map-card { padding: 8px; }
+        .battle { left: 6px; right: 6px; bottom: 6px; padding: 10px 12px; }
+        .die { width: 34px; height: 34px; }
+        .top-controls { width: 100%; }
+        .top-controls .btn { flex: 1 1 auto; }
+        .build-grid { grid-template-columns: 1fr; }
+      }
+      .howto-overlay {
+        position: fixed; inset: 0; z-index: 60; display: flex; align-items: center;
+        justify-content: center; padding: 18px; background: rgba(7,22,40,.82);
+      }
+      .howto-box { background: var(--card); color: var(--text); border-radius: 22px; padding: 24px; max-width: 440px; width: 100%; box-shadow: var(--shadow); }
+      .howto-emblem { margin: 0 auto; }
+      .howto-box h2 { font-family: "Cinzel", Georgia, serif; font-size: 28px; margin: 8px 0 14px; text-align: center; }
+      .howto-steps { list-style: none; margin: 0 0 18px; padding: 0; }
+      .howto-steps li { background: var(--card-2); border-radius: 14px; padding: 12px 16px; margin-bottom: 9px; font-size: 18px; font-weight: 800; line-height: 1.35; }
+      .howto-box .btn.primary { width: 100%; font-size: 19px; padding: 15px; }
+      @media (prefers-reduced-motion: reduce) {
+        .territory.targetable .land, .die.rolling, .powerup-pop.show { animation: none; }
+        * { transition: none !important; }
+      }
+    </style>
+  </head>
+  <body>
+    <!-- Hand-drawn medieval icon set for this game (shields, swords,
+         castles, coins, stars...). Referenced with <use href="#i-name">. -->
+    <svg width="0" height="0" style="position:absolute" aria-hidden="true">
+      <defs>
+        <symbol id="i-shield" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round">
+          <path d="M12 2.8 19 5.4v5.7c0 4.9-3 8.4-7 10.1-4-1.7-7-5.2-7-10.1V5.4Z"/><path d="M12 7v10M8.6 10h6.8"/>
+        </symbol>
+        <symbol id="i-swords" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round">
+          <path d="M3.6 3.6 8.1 4.9 15.3 12.1 12.1 15.3 4.9 8.1Z" fill="currentColor" stroke="none"/>
+          <path d="M20.4 3.6 15.9 4.9 8.7 12.1l3.2 3.2 7.2-7.2Z" fill="currentColor" stroke="none"/>
+          <path d="M12.4 17.6l5.2-5.2M6.4 12.4l5.2 5.2" stroke-width="2.3"/>
+          <path d="M15 15l3.8 3.8M9 15l-3.8 3.8"/>
+          <circle cx="20" cy="20" r="1.3" fill="currentColor" stroke="none"/>
+          <circle cx="4" cy="20" r="1.3" fill="currentColor" stroke="none"/>
+        </symbol>
+        <symbol id="i-globe" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round">
+          <circle cx="12" cy="12" r="8.6"/><path d="M3.4 12h17.2"/>
+          <path d="M12 3.4c2.9 2.6 4.3 5.4 4.3 8.6s-1.4 6-4.3 8.6c-2.9-2.6-4.3-5.4-4.3-8.6s1.4-6 4.3-8.6Z"/>
+        </symbol>
+        <symbol id="i-castle" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round">
+          <path d="M12 7V3.2"/><path d="M12 3.2h4.4l-1.7 1.7 1.7 1.7H12" fill="currentColor" stroke="none"/>
+          <path d="M5 21V9.5h2.6V7h3v2.5h2.8V7h3v2.5H19V21Z"/>
+          <path d="M10 21v-3.6a2 2 0 0 1 4 0V21"/>
+        </symbol>
+        <symbol id="i-house" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round">
+          <path d="M3.5 11.5 12 4l8.5 7.5"/><path d="M6 9.8V20h12V9.8"/><path d="M10.2 20v-4.4h3.6V20"/>
+        </symbol>
+        <symbol id="i-town" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round">
+          <path d="M2.8 12 8 7.2 13.2 12"/><path d="M5 10.8V20h6v-9.2"/>
+          <path d="M12.6 13.4 17 9.4l4.4 4"/><path d="M14.6 12.4V20h4.8v-7.6"/>
+        </symbol>
+        <symbol id="i-city" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round">
+          <path d="M4.5 21V9h5v12M9.5 21V4.5h6V21M15.5 21V11h4v10"/>
+          <path d="M12.5 8v.1M12.5 11.5v.1M7 12.5v.1M17.5 14.5v.1" stroke-width="2.6"/>
+        </symbol>
+        <symbol id="i-wheat" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round">
+          <path d="M12 21.5V10"/>
+          <path d="M12 10c-2.8 0-4.6-1.9-4.6-4.9 2.8 0 4.6 1.9 4.6 4.9Z"/>
+          <path d="M12 10c2.8 0 4.6-1.9 4.6-4.9-2.8 0-4.6 1.9-4.6 4.9Z"/>
+          <path d="M12 14.5c-2.8 0-4.6-1.9-4.6-4.9 2.8 0 4.6 1.9 4.6 4.9Z"/>
+          <path d="M12 14.5c2.8 0 4.6-1.9 4.6-4.9-2.8 0-4.6 1.9-4.6 4.9Z"/>
+          <path d="M12 10V3.2"/>
+        </symbol>
+        <symbol id="i-coin" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round">
+          <circle cx="12" cy="12" r="8.4"/><circle cx="12" cy="12" r="5.2" stroke-dasharray="2.4 2.2"/>
+          <path d="M12 8.6l1 2.1 2.3.3-1.7 1.6.4 2.3-2-1.1-2 1.1.4-2.3-1.7-1.6 2.3-.3Z" fill="currentColor" stroke="none"/>
+        </symbol>
+        <symbol id="i-star" viewBox="0 0 24 24">
+          <path d="M12 3.2l2.7 5.6 6.1.8-4.5 4.2 1.1 6L12 16.9l-5.4 2.9 1.1-6L3.2 9.6l6.1-.8Z"
+            fill="currentColor" stroke="currentColor" stroke-width="1.4" stroke-linejoin="round"/>
+        </symbol>
+        <symbol id="i-crown" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round">
+          <path d="M4 17.5 3 8l5.2 3.6L12 5l3.8 6.6L21 8l-1 9.5Z"/><path d="M5 20.8h14"/>
+        </symbol>
+        <symbol id="i-flag" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round">
+          <path d="M6 21.5v-18"/><path d="M6 4.5h12.5L15 8.2l3.5 3.8H6Z"/>
+        </symbol>
+        <symbol id="i-map" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round">
+          <path d="M4 6.2 9 4.2l6 2 5-2v13.6l-5 2-6-2-5 2Z"/><path d="M9 4.2v13.6M15 6.2v13.6"/>
+        </symbol>
+        <symbol id="i-trophy" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round">
+          <path d="M7 3.8h10v5a5 5 0 0 1-10 0Z"/>
+          <path d="M7 5.4H4.2a3 3 0 0 0 3.1 4.4M17 5.4h2.8a3 3 0 0 1-3.1 4.4"/>
+          <path d="M12 13.8v3.7M8.2 20.8h7.6M9.6 17.5h4.8l.7 3.3H8.9Z"/>
+        </symbol>
+        <symbol id="i-chest" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round">
+          <path d="M4 10.5C4 6.8 7.6 4.2 12 4.2s8 2.6 8 6.3"/>
+          <path d="M4 10.5h16V20H4Z"/><path d="M4 14.2h16"/>
+          <path d="M7.6 5.4V20M16.4 5.4V20"/>
+          <rect x="10.2" y="12.2" width="3.6" height="4.4" rx="1" fill="currentColor" stroke="none"/>
+        </symbol>
+        <symbol id="i-hourglass" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round">
+          <path d="M6.5 3h11M6.5 21h11"/><path d="M8 3c0 4.5 2.2 6 4 9-1.8 3-4 4.5-4 9M16 3c0 4.5-2.2 6-4 9 1.8 3 4 4.5 4 9"/>
+        </symbol>
+        <symbol id="i-letter" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round">
+          <rect x="3" y="5.5" width="18" height="13" rx="1.6"/><path d="M3.8 7 12 13l8.2-6"/>
+          <circle cx="12" cy="15.6" r="1.7" fill="currentColor" stroke="none"/>
+        </symbol>
+        <symbol id="i-scroll" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round">
+          <path d="M7 3.5h11.5v17H7Z"/><path d="M7 3.5a2.4 2.4 0 0 0 0 4.8M18.5 15.7a2.4 2.4 0 0 1 0 4.8"/>
+          <path d="M10.2 9.5h5.4M10.2 13h5.4"/>
+        </symbol>
+        <symbol id="i-person" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round">
+          <circle cx="12" cy="8" r="3.8"/><path d="M4.8 20.4c1.2-3.6 3.9-5.4 7.2-5.4s6 1.8 7.2 5.4"/>
+        </symbol>
+        <symbol id="i-people" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round">
+          <circle cx="9" cy="8.4" r="3.4"/><path d="M2.8 20c1-3.2 3.3-4.8 6.2-4.8s5.2 1.6 6.2 4.8"/>
+          <circle cx="17.2" cy="9.4" r="2.8"/><path d="M16.4 15.4c2.4.2 4.1 1.7 4.9 4.2"/>
+        </symbol>
+        <symbol id="i-check" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round">
+          <path d="M4.5 12.8 9.8 18 19.5 6.5"/>
+        </symbol>
+        <symbol id="i-cross" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round">
+          <path d="M6 6l12 12M18 6 6 18"/>
+        </symbol>
+        <symbol id="i-dice" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9">
+          <rect x="4" y="4" width="16" height="16" rx="3.4"/>
+          <circle cx="8.6" cy="8.6" r="1.5" fill="currentColor" stroke="none"/>
+          <circle cx="15.4" cy="8.6" r="1.5" fill="currentColor" stroke="none"/>
+          <circle cx="12" cy="12" r="1.5" fill="currentColor" stroke="none"/>
+          <circle cx="8.6" cy="15.4" r="1.5" fill="currentColor" stroke="none"/>
+          <circle cx="15.4" cy="15.4" r="1.5" fill="currentColor" stroke="none"/>
+        </symbol>
+        <symbol id="i-target" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round">
+          <circle cx="11" cy="13" r="7.6"/><circle cx="11" cy="13" r="4.2"/>
+          <circle cx="11" cy="13" r="1.4" fill="currentColor" stroke="none"/>
+          <path d="M11 13 19.5 4.5M15.8 4.6h3.9v3.9"/>
+        </symbol>
+        <symbol id="i-logs" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round">
+          <path d="M8 8.5h11.5a2.6 2.6 0 0 1 0 5.2H8"/><circle cx="8" cy="11.1" r="2.6"/><circle cx="8" cy="11.1" r=".7" fill="currentColor" stroke="none"/>
+          <path d="M11 15.8h8.5a2.4 2.4 0 0 1 0 4.8H11"/><circle cx="11" cy="18.2" r="2.4"/>
+        </symbol>
+        <symbol id="i-hammer" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round">
+          <path d="M13.5 4.5c2.8-.8 5.4.4 6.9 2.9l-2.2 1.3c-.9-1.4-2.2-2.1-3.8-2.1Z"/>
+          <path d="M13.8 6.8 5.4 15.2a2 2 0 1 0 2.8 2.8l8.4-8.4"/>
+          <path d="M4 20.5h7"/>
+        </symbol>
+        <symbol id="i-bolt" viewBox="0 0 24 24">
+          <path d="M13.2 2.4 5.2 13.4h5.6L9.4 21.6l8-11h-5.6Z" fill="currentColor" stroke="currentColor" stroke-width="1.3" stroke-linejoin="round"/>
+        </symbol>
+        <symbol id="i-skull" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round">
+          <path d="M12 3.4c-4.7 0-7.8 3.3-7.8 7.7 0 2.9 1.4 4.7 3.2 5.8v3h9.2v-3c1.8-1.1 3.2-2.9 3.2-5.8 0-4.4-3.1-7.7-7.8-7.7Z"/>
+          <circle cx="8.8" cy="11.6" r="1.6" fill="currentColor" stroke="none"/>
+          <circle cx="15.2" cy="11.6" r="1.6" fill="currentColor" stroke="none"/>
+          <path d="M10.4 20v-2.2M13.6 20v-2.2"/>
+        </symbol>
+        <symbol id="i-play" viewBox="0 0 24 24">
+          <path d="M8 5.2v13.6L19 12Z" fill="currentColor" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round"/>
+        </symbol>
+        <symbol id="i-up" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round">
+          <path d="M12 20V6M5.5 12 12 5.5 18.5 12"/>
+        </symbol>
+        <symbol id="i-question" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round">
+          <circle cx="12" cy="12" r="8.8"/>
+          <path d="M9.6 9.4c.3-1.5 1.3-2.3 2.6-2.3 1.4 0 2.5 1 2.5 2.3 0 1.8-2.4 2-2.4 3.9"/>
+          <circle cx="12.2" cy="16.9" r="1.15" fill="currentColor" stroke="none"/>
+        </symbol>
+      </defs>
+    </svg>
+    <div class="wrap">
+      <section id="menuScreen" aria-label="Choose how to play">
+        <div class="menu-head">
+          <h1>Pick a game</h1>
+          <p><svg class="ico" aria-hidden="true"><use href="#i-house"></use></svg> Build &nbsp;·&nbsp; <svg class="ico" aria-hidden="true"><use href="#i-swords"></use></svg> Grow army &nbsp;·&nbsp; <svg class="ico" aria-hidden="true"><use href="#i-map"></use></svg> Take the world</p>
+        </div>
+        <div class="mode-grid">
+          <section class="card mode-card" aria-label="Single player">
+            <div class="emblem blue" aria-hidden="true"><svg class="ico" aria-hidden="true"><use href="#i-shield"></use></svg></div>
+            <h2>Single Player</h2>
+            <ul>
+              <li><svg class="ico" aria-hidden="true"><use href="#i-shield"></use></svg> You vs <b>5 AI</b></li>
+              <li><svg class="ico" aria-hidden="true"><use href="#i-star"></use></svg> <b>1 capital</b> = most money</li>
+              <li><svg class="ico" aria-hidden="true"><use href="#i-trophy"></use></svg> Win: <b>1/4 map + $10M</b></li>
+            </ul>
+            <button class="btn primary" id="playSingleBtn" type="button"><svg class="ico" aria-hidden="true"><use href="#i-play"></use></svg> Play</button>
+            <p class="mode-progress" id="singleProgress"></p>
+          </section>
+          <section class="card mode-card online" aria-label="Online with friends">
+            <div class="emblem" aria-hidden="true"><svg class="ico" aria-hidden="true"><use href="#i-globe"></use></svg></div>
+            <h2>Online with Friends</h2>
+            <ul>
+              <li><svg class="ico" aria-hidden="true"><use href="#i-people"></use></svg> <b>2–4 players</b></li>
+              <li><svg class="ico" aria-hidden="true"><use href="#i-letter"></use></svg> Send friend a <b>turn code</b></li>
+              <li><svg class="ico" aria-hidden="true"><use href="#i-trophy"></use></svg> <b>1 week</b> — most money wins</li>
+            </ul>
+            <button class="btn primary" id="playOnlineBtn" type="button"><svg class="ico" aria-hidden="true"><use href="#i-play"></use></svg> Play</button>
+            <p class="mode-progress" id="onlineProgress"></p>
+            <details class="how">
+              <summary><svg class="ico" aria-hidden="true"><use href="#i-letter"></use></svg> Friend sent a code?</summary>
+              <p>Paste it here:</p>
+              <textarea class="save-box" id="menuTurnCode" placeholder="Paste code here" aria-label="Turn code from a friend"></textarea>
+              <div class="save-row">
+                <button class="btn small gold" id="menuLoadTurnBtn" type="button">Load + play</button>
+              </div>
+              <p id="menuTurnMsg" aria-live="polite"></p>
+            </details>
+          </section>
+        </div>
+        <p class="menu-note">Play both games. <b>← Menu</b> switches.</p>
+        <section class="card account-card" aria-label="Sign in">
+          <details class="account-details">
+          <summary><svg class="ico" aria-hidden="true"><use href="#i-person"></use></svg> Sign in <span>(optional)</span></summary>
+          <p class="account-note">Accounts not connected yet — guest + save codes for now.</p>
+          <div class="account-grid">
+            <div>
+              <label for="accountName">Name</label>
+              <input id="accountName" maxlength="22" placeholder="e.g. Bobby" autocomplete="username" />
+            </div>
+            <div>
+              <label for="accountEmail">Email</label>
+              <input id="accountEmail" type="email" placeholder="you@school.ca" autocomplete="email" />
+            </div>
+            <div>
+              <label for="accountPassword">Password</label>
+              <input id="accountPassword" type="password" placeholder="Password" autocomplete="current-password" />
+            </div>
+            <div>
+              <label for="accountNation">Nation name</label>
+              <input id="accountNation" maxlength="22" placeholder="e.g. Bobby's Empire" autocomplete="off" />
+            </div>
+          </div>
+          <div class="account-actions">
+            <button class="btn primary" id="signInBtn" type="button">Sign in</button>
+            <button class="btn" id="createAccountBtn" type="button">Create account</button>
+            <button class="btn gold" id="guestBtn" type="button">Play as guest</button>
+          </div>
+          <p class="account-status" id="accountStatus" aria-live="polite">Guest is fine.</p>
+                  </details>
+        </section>
+      </section>
+
+      <div id="gameScreen" hidden>
+      <div class="howto-overlay" id="howtoOverlay" hidden role="dialog" aria-modal="true" aria-labelledby="howtoTitle">
+        <div class="howto-box">
+          <div class="emblem blue howto-emblem" id="howtoEmblem" aria-hidden="true"><svg class="ico" aria-hidden="true"><use href="#i-shield"></use></svg></div>
+          <h2 id="howtoTitle">How to play</h2>
+          <ol class="howto-steps" id="howtoSteps"></ol>
+          <button class="btn primary" id="howtoPlayBtn" type="button"><svg class="ico" aria-hidden="true"><use href="#i-play"></use></svg> Got it — Play</button>
+        </div>
+      </div>
+      <header class="topbar">
+        <div class="titles">
+          <h1><svg class="ico" aria-hidden="true"><use href="#i-globe"></use></svg> Own the world</h1>
+        </div>
+        <div class="top-controls">
+          <button class="btn" id="backMenuBtn" type="button">← Menu</button>
+          <span class="mode-badge" id="modeBadge">Single Player</span>
+          <span class="mode-badge" id="accountBadge">Guest</span>
+          <label for="difficulty">Difficulty</label>
+          <select id="difficulty" aria-label="Difficulty for the next new game">
+            <option value="easy">Easy</option>
+            <option value="normal" selected>Normal</option>
+            <option value="hard">Hard</option>
+          </select>
+          <button class="btn" id="soundBtn" type="button">Sound: On</button>
+          <button class="btn danger" id="newGameBtn" type="button">New game</button>
+        </div>
+      </header>
+
+      <div class="status" id="statusBar">
+        <span class="year" id="yearLabel">Year 1000 AD</span>
+        <p id="statusText" aria-live="polite">Loading the world…</p>
+      </div>
+
+      <div class="resources" id="resourceBar" aria-label="Your civilization"></div>
+
+      <section class="pass-panel" id="passPanel" hidden aria-label="Pass the turn">
+        <h2 id="passTitle">Your year is done!</h2>
+        <p id="passText"></p>
+        <div class="save-row">
+          <button class="btn gold turn-code-btn" type="button"><svg class="ico" aria-hidden="true"><use href="#i-letter"></use></svg> Copy turn code</button>
+          <button class="btn primary" id="passPlayBtn" type="button">Pass device →</button>
+        </div>
+        <p id="passMsg" aria-live="polite"></p>
+      </section>
+
+      <main class="layout">
+        <section class="card map-card" aria-label="World map">
+          <div class="map-toolbar">
+            <span class="map-hint" id="mapHint">Drag · zoom · tap a place</span>
+            <div class="map-controls">
+              <button id="zoomInBtn" type="button" aria-label="Zoom in">+</button>
+              <button id="zoomOutBtn" type="button" aria-label="Zoom out">−</button>
+              <button id="zoomHomeBtn" type="button" class="wide"><svg class="ico" aria-hidden="true"><use href="#i-globe"></use></svg> World</button>
+              <button id="zoomMineBtn" type="button" class="wide"><svg class="ico" aria-hidden="true"><use href="#i-star"></use></svg> My land</button>
+            </div>
+          </div>
+          <div class="map-wrap" id="mapWrap">
+            <svg class="map" id="map" role="group" aria-label="World map. Drag to move, scroll or pinch to zoom, tap land to pick it."></svg>
+            <div class="powerup-pop" id="powerupPop" hidden aria-live="polite"></div>
+
+            <div class="battle" id="battlePanel" hidden>
+              <h2 id="battleTitle">Battle</h2>
+              <p class="vs" id="battleVs"></p>
+              <div class="dice-row" id="diceRow"></div>
+              <p class="result" id="battleResult" aria-live="polite"></p>
+              <div class="move-row" id="moveRow" hidden>
+                <label for="moveSlider" style="font-weight:900">Move in:</label>
+                <input type="range" id="moveSlider" min="1" max="1" value="1" />
+                <span class="move-num" id="moveNum">1</span>
+              </div>
+              <div class="actions">
+                <button class="btn danger" id="attackBtn" type="button">Attack!</button>
+                <button class="btn gold" id="blitzBtn" type="button">Blitz <svg class="ico" aria-hidden="true"><use href="#i-swords"></use></svg></button>
+                <button class="btn" id="closeBattleBtn" type="button">Back</button>
+                <button class="btn primary" id="confirmMoveBtn" type="button" hidden>Move in <svg class="ico" aria-hidden="true"><use href="#i-check"></use></svg></button>
+              </div>
+            </div>
+
+            <div class="end-overlay" id="endOverlay" hidden>
+              <div class="end-box">
+                <div class="emblem" id="endEmblem" aria-hidden="true"><svg class="ico" aria-hidden="true"><use href="#i-trophy"></use></svg></div>
+                <h2 id="endTitle">You own the world!</h2>
+                <p id="endText"></p>
+                <button class="btn primary" id="playAgainBtn" type="button">Play again</button>
+              </div>
+            </div>
+          </div>
+          <div class="legend">
+            <div class="legend-chip"><svg class="ico" aria-hidden="true"><use href="#i-swords"></use></svg> <b>Army needed:</b> City 8+ · County 15+ · State 35+ · Country 60+</div>
+            <div class="legend-chip"><svg class="ico" aria-hidden="true"><use href="#i-star"></use></svg> <b>Capital</b> = most money. Lose it = lose <b>1/3 power</b>. &nbsp;<span class="dot-inline dot-yellow"></span> Yellow = attack · <span class="dot-inline dot-red"></span> Red = too small</div>
+            <div class="legend-chip"><svg class="ico" aria-hidden="true"><use href="#i-chest"></use></svg> <b>Power-ups!</b> Taking land can spawn money, troops, supplies, an extra attack, or a free castle. Bigger place = better chance.</div>
+          </div>
+        </section>
+
+        <aside>
+          <section class="card side-card land-card" aria-label="Picked land">
+            <h2 id="landTitle">Pick a place</h2>
+            <p class="hint" id="landHint">Tap a place to start. That is your capital.</p>
+            <div class="land-facts" id="landFacts"></div>
+            <div class="build-grid" id="buildGrid"></div>
+          </section>
+
+          <section class="card side-card controls controls-card" aria-label="Turn controls">
+            <div class="online-setup" id="onlineSetup" hidden>
+              <h3><svg class="ico" aria-hidden="true"><use href="#i-people"></use></svg> Players</h3>
+              <p>You start first.</p>
+              <div class="name-row">
+                <label for="playerCount">Players</label>
+                <select id="playerCount" aria-label="Number of real players">
+                  <option value="2" selected>2 players</option>
+                  <option value="3">3 players</option>
+                  <option value="4">4 players</option>
+                </select>
+              </div>
+              <div class="name-row" id="friendRow2">
+                <label for="friendName2">Player 2</label>
+                <input class="name-input" id="friendName2" maxlength="22" value="Friend's Nation" autocomplete="off" />
+              </div>
+              <div class="name-row" id="friendRow3" hidden>
+                <label for="friendName3">Player 3</label>
+                <input class="name-input" id="friendName3" maxlength="22" value="Player 3 Nation" autocomplete="off" />
+              </div>
+              <div class="name-row" id="friendRow4" hidden>
+                <label for="friendName4">Player 4</label>
+                <input class="name-input" id="friendName4" maxlength="22" value="Player 4 Nation" autocomplete="off" />
+              </div>
+            </div>
+            <div class="name-row">
+              <label for="nationName">Your nation</label>
+              <input class="name-input" id="nationName" maxlength="22" value="Blue Nation" autocomplete="off" />
+            </div>
+            <p class="phase-line" id="phaseLine"></p>
+            <button class="btn primary primary-action" type="button">Start</button>
+            <div class="start-grid" id="startGrid">
+              <button class="btn small" type="button" data-start="europe">Europe</button>
+              <button class="btn small" type="button" data-start="namerica">North America</button>
+              <button class="btn small" type="button" data-start="samerica">South America</button>
+              <button class="btn small" type="button" data-start="africa">Africa</button>
+              <button class="btn small" type="button" data-start="asia">Asia</button>
+              <button class="btn small" type="button" data-start="australia">Australia</button>
+              <button class="btn small" type="button" data-start="random"><svg class="ico" aria-hidden="true"><use href="#i-dice"></use></svg> Random</button>
+              <button class="btn small" id="speedBtn" type="button">Speed: Normal</button>
+            </div>
+            <details class="how">
+              <summary><svg class="ico" aria-hidden="true"><use href="#i-question"></use></svg> How to play</summary>
+              <ol>
+                <li><svg class="ico" aria-hidden="true"><use href="#i-star"></use></svg> Tap a place = your capital</li>
+                <li><svg class="ico" aria-hidden="true"><use href="#i-house"></use></svg> Build farms + towns = money</li>
+                <li><svg class="ico" aria-hidden="true"><use href="#i-swords"></use></svg> Bigger army = bigger places (City 8+ · County 15+ · State 35+ · Country 60+)</li>
+                <li><span class="dot-inline dot-yellow"></span> Tap your land, then yellow land to attack</li>
+                <li><svg class="ico" aria-hidden="true"><use href="#i-chest"></use></svg> Taking land can spawn a power-up!</li>
+                <li><svg class="ico" aria-hidden="true"><use href="#i-star"></use></svg> Guard your capital — lose it, lose 1/3 power</li>
+                <li><span class="dot-inline dot-brown"></span> Brown = native peoples</li>
+              </ol>
+            </details>
+            <details class="how" id="saveDetails">
+              <summary><svg class="ico" aria-hidden="true"><use href="#i-scroll"></use></svg> Save / load</summary>
+              <p>Save code = keep your game. Turn code = send to friend.</p>
+              <textarea class="save-box" id="saveBox" placeholder="Paste code here" aria-label="Save code"></textarea>
+              <div class="save-row">
+                <button class="btn small" id="copySaveBtn" type="button">Copy save</button>
+                <button class="btn small turn-code-btn" type="button"><svg class="ico" aria-hidden="true"><use href="#i-letter"></use></svg> Turn code</button>
+                <button class="btn small" id="downloadSaveBtn" type="button">Download</button>
+                <button class="btn small gold" id="loadSaveBtn" type="button">Load</button>
+              </div>
+              <p id="saveMsg" aria-live="polite"></p>
+            </details>
+          </section>
+
+          <section class="card side-card tech-card" aria-label="Upgrades">
+            <h2>Upgrades</h2>
+            <div id="techList"></div>
+          </section>
+
+          <section class="card side-card board-card" aria-label="Leaderboard">
+            <h2>Leaderboard</h2>
+            <p class="hint" id="boardHint">Most land first.</p>
+            <div id="leaderboard"></div>
+            <div class="stats-row">
+              <div class="stat"><b id="statCaptured">0</b><span><svg class="ico ico-sm" aria-hidden="true"><use href="#i-map"></use></svg> taken</span></div>
+              <div class="stat"><b id="statWon">0</b><span><svg class="ico ico-sm" aria-hidden="true"><use href="#i-check"></use></svg> won</span></div>
+              <div class="stat"><b id="statLost">0</b><span><svg class="ico ico-sm" aria-hidden="true"><use href="#i-cross"></use></svg> lost</span></div>
+            </div>
+          </section>
+
+          <section class="card side-card log-card" aria-label="History log">
+            <h2>History</h2>
+            <ul class="log" id="log"></ul>
+          </section>
+        </aside>
+      </main>
+      </div>
+    </div>
+
+    <div class="mobile-actions">
+      <button class="btn primary primary-action" type="button">Start</button>
+    </div>
+
+    <script>
+      "use strict";
+
+      /* ================= World geography =================
+         Simplified continent outlines in [longitude, latitude].
+         The playable map is a grid of 6-degree lands; a land exists
+         where its centre falls inside a continent outline. */
+      var POLYS = [
+        /* North America */
+        [[-168,66],[-140,70],[-125,71],[-110,68],[-95,69],[-85,66],[-80,62],[-78,58],[-65,50],[-60,46],[-70,42],[-74,39],[-76,35],[-80,32],[-81,26],[-84,30],[-89,30],[-94,29],[-97,26],[-97,22],[-94,18],[-90,21],[-87,21],[-88,16],[-83,9],[-79,9],[-83,15],[-90,14],[-95,16],[-97,16],[-102,18],[-105,20],[-110,24],[-114,29],[-117,33],[-122,37],[-124,46],[-130,54],[-145,60],[-158,58],[-165,60]],
+        /* Greenland */
+        [[-58,64],[-45,60],[-30,68],[-22,70],[-25,76],[-40,80],[-55,76],[-58,70]],
+        /* South America */
+        [[-79,9],[-72,12],[-64,10],[-52,5],[-44,-3],[-35,-8],[-39,-15],[-40,-22],[-48,-26],[-52,-33],[-58,-39],[-65,-41],[-65,-45],[-68,-50],[-68,-55],[-71,-54],[-74,-50],[-73,-44],[-73,-37],[-71,-30],[-70,-20],[-75,-15],[-79,-8],[-80,-4],[-77,4]],
+        /* Africa */
+        [[-17,15],[-16,21],[-13,28],[-6,35],[3,37],[10,37],[11,34],[20,32],[30,31],[34,28],[35,24],[38,20],[40,15],[43,12],[48,11],[51,12],[48,5],[42,-2],[40,-10],[40,-18],[36,-22],[33,-26],[28,-33],[20,-35],[17,-32],[14,-26],[12,-18],[13,-10],[9,-1],[9,4],[4,6],[-3,5],[-8,5],[-13,8]],
+        /* Madagascar */
+        [[44,-16],[47,-14],[50,-16],[49,-20],[47,-24],[45,-25],[44,-20]],
+        /* Eurasia main */
+        [[-9,43],[-2,44],[0,46],[-5,48],[0,50],[7,54],[10,57],[18,56],[24,58],[30,60],[28,66],[32,70],[45,68],[60,69],[75,72],[90,75],[105,77],[120,73],[135,72],[150,70],[165,69],[178,66],[178,64],[162,60],[156,51],[142,50],[140,40],[135,35],[129,33],[122,31],[120,25],[110,20],[108,12],[104,8],[100,6],[98,10],[94,17],[91,22],[86,20],[80,15],[77,8],[72,20],[66,25],[57,27],[52,26],[50,29],[48,30],[44,29],[36,36],[30,36],[27,37],[23,36],[19,40],[12,44],[7,44],[3,43],[3,42],[0,38],[-2,37],[-6,36],[-9,37]],
+        /* Scandinavia */
+        [[5,58],[5,61],[10,64],[14,67],[18,69],[25,71],[30,70],[28,66],[24,65],[21,60],[18,56],[12,56],[8,57]],
+        /* Arabia */
+        [[35,29],[39,21],[43,12],[45,12],[52,15],[59,22],[58,24],[52,26],[50,29],[48,30],[44,29],[36,36]],
+        /* Italy */
+        [[8,44],[12,46],[14,42],[16,40],[18,40],[16,38],[15,38],[12,42],[10,44]],
+        /* Britain */
+        [[-5,50],[-3,53],[-5,55],[-3,58],[-1,57],[0,53],[1,51]],
+        /* Australia */
+        [[113,-22],[114,-28],[115,-34],[118,-35],[124,-33],[130,-32],[133,-32],[136,-35],[138,-36],[140,-38],[145,-38],[150,-37],[153,-32],[153,-27],[151,-24],[149,-20],[146,-19],[143,-15],[142,-11],[142,-14],[141,-17],[136,-15],[136,-12],[132,-11],[130,-13],[126,-14],[122,-17],[118,-20],[114,-21]]
+      ];
+      /* Islands as ellipses [lon, lat, radiusLon, radiusLat] */
+      var ISLANDS = [
+        [-8,53,2.6,2],[-18,65,3.4,2],[80,8,1.6,2.4],[-78,21,4,1.6],[-71,19,2.6,1.6],
+        [130,31,2.2,1.6],[133,34,2.6,1.6],[137,35,2.2,1.6],[140,37,2,2.6],[141,40,1.8,2.6],[142,43,2.2,2],
+        [102,0,5,2.2],[114,1,4.2,3.6],[110,-7,5,1.6],[120,-2,2.6,2.6],[141,-4,6,2.6],[122,13,2,4.4],
+        [172,-41,2.2,3],[168,-46,2.2,2.6],[147,-42,1.6,1.4],[121,24,1.4,1.8],[127,40,2.4,3.4],
+        [-155,19,2,1.4],[55,-4,1.4,1.2],[167,-45,1,1],
+        [-1,51,2.6,1.7],[12,42,2.4,2],[-9,39,2,2],[107,-6,2.6,1.8],[-77,-12,2,2.4],[-82,23,2.6,1.6],[-21,64,2.6,2]
+      ];
+      /* Desert tint overlays [lon, lat, rLon, rLat] */
+      var DESERTS = [[8,23,17,6],[45,22,9,5],[134,-25,9,4],[68,42,12,4],[-112,34,6,3],[-69,-24,3,6],[22,-24,6,4]];
+      /* Mountain ranges for terrain [lon, lat, rLon, rLat] */
+      var MOUNTAINS = [[-72,-20,3,16],[-112,45,5,12],[82,34,10,4],[10,46,5,2.4],[38,9,4,3],[70,36,5,3],[-5,32,4,2],[149,-34,3,5],[58,33,4,4]];
+
+      var CELL = 6;                 /* degrees per land — fewer, bigger spaces */
+      var COLS = 360 / CELL;        /* 60 */
+      var LAT_TOP = 84, LAT_BOT = -60;
+      var ROWS = (LAT_TOP - LAT_BOT) / CELL;  /* 24 */
+      var SCALE = 10;               /* svg units per degree */
+      var MAP_W = 360 * SCALE, MAP_H = (LAT_TOP - LAT_BOT) * SCALE;
+
+      function lonOf(c) { return -180 + c * CELL + CELL / 2; }
+      function latOf(r) { return LAT_TOP - r * CELL - CELL / 2; }
+      function xOfLon(lon) { return (lon + 180) * SCALE; }
+      function yOfLat(lat) { return (LAT_TOP - lat) * SCALE; }
+
+      function inPoly(lon, lat, poly) {
+        var inside = false;
+        for (var i = 0, j = poly.length - 1; i < poly.length; j = i++) {
+          var xi = poly[i][0], yi = poly[i][1], xj = poly[j][0], yj = poly[j][1];
+          if ((yi > lat) !== (yj > lat) && lon < (xj - xi) * (lat - yi) / (yj - yi) + xi) inside = !inside;
+        }
+        return inside;
+      }
+      function inEllipse(lon, lat, e) {
+        var dx = (lon - e[0]) / e[2], dy = (lat - e[1]) / e[3];
+        return dx * dx + dy * dy <= 1;
+      }
+      function isLand(lon, lat) {
+        for (var i = 0; i < POLYS.length; i++) if (inPoly(lon, lat, POLYS[i])) return true;
+        for (var k = 0; k < ISLANDS.length; k++) if (inEllipse(lon, lat, ISLANDS[k])) return true;
+        return false;
+      }
+      function seeded(r, c, salt) {
+        var s = Math.sin((r + 1) * 127.1 + (c + 1) * 311.7 + salt * 74.7) * 43758.5453;
+        return s - Math.floor(s);
+      }
+      function terrainOf(lon, lat, r, c) {
+        var i;
+        for (i = 0; i < MOUNTAINS.length; i++) if (inEllipse(lon, lat, MOUNTAINS[i])) return "mountains";
+        for (i = 0; i < DESERTS.length; i++) if (inEllipse(lon, lat, DESERTS[i])) return "desert";
+        if (lat > 64 || lat < -48) return "snow";
+        var v = seeded(r, c, 3);
+        if (Math.abs(lat) < 18) return v < 0.55 ? "forest" : "plains";
+        return v < 0.4 ? "forest" : "plains";
+      }
+      var TERRAIN = {
+        plains:    { label: "Plains",    food: 3, wood: 1, defence: 0 },
+        forest:    { label: "Forest",    food: 2, wood: 3, defence: 1 },
+        desert:    { label: "Desert",    food: 0, wood: 0, defence: 0 },
+        mountains: { label: "Mountains", food: 1, wood: 1, defence: 1 },
+        snow:      { label: "Snow",      food: 0, wood: 1, defence: 0 }
+      };
+
+      /* Rough real-world region names by bounding box [name, lonMin, lonMax, latMin, latMax] */
+      var REGIONS = [
+        ["Greenland",-60,-20,59,84],["Iceland",-25,-11,63,67],["Britain",-11,2,49,59],
+        ["Iberia",-10,4,35,44],["France",-5,8,42,51],["Scandinavia",4,32,55,72],
+        ["Germany & Poland",5,24,47,55],["Italy",7,19,37,47],["Balkans & Greece",13,30,34,46],
+        ["Eastern Europe",24,45,44,60],["Russia",30,180,50,78],["Siberia",60,180,60,78],
+        ["Arabia",34,60,12,32],["Persia",44,64,24,40],["India",68,90,7,35],
+        ["China",90,123,20,45],["Mongolia & Manchuria",87,135,42,53],["Japan",129,146,30,46],
+        ["Korea",126,130,34,43],["Southeast Asia",92,108,5,28],["Indonesia",95,142,-11,6],
+        ["Canada",-141,-52,49,72],["Alaska",-170,-130,54,72],["United States",-125,-66,24,50],
+        ["Mexico",-118,-86,14,33],["Central America",-92,-77,7,18],["Caribbean",-86,-60,9,24],
+        ["Brazil",-74,-34,-34,6],["Andes",-80,-66,-40,10],["Argentina & Chile",-76,-53,-56,-21],
+        ["Northern South America",-80,-50,0,13],["Sahara",-17,35,16,32],["West Africa",-17,15,4,17],
+        ["Central Africa",8,32,-6,10],["East Africa",32,52,-12,16],["Southern Africa",11,36,-35,-12],
+        ["Madagascar",43,51,-26,-12],["Australia",112,154,-39,-10],["New Zealand",165,179,-48,-33],
+        ["Turkey & the Levant",26,45,29,43],["Central Asia",46,88,35,50]
+      ];
+      function regionName(lon, lat) {
+        for (var i = 0; i < REGIONS.length; i++) {
+          var g = REGIONS[i];
+          if (lon >= g[1] && lon <= g[2] && lat >= g[3] && lat <= g[4]) return g[0];
+        }
+        if (lon < -30) return lat > 15 ? "North America" : "South America";
+        if (lon < 20) return lat > 35 ? "Europe" : "Africa";
+        if (lon < 60) return lat > 35 ? "Europe & Asia" : "Africa & Arabia";
+        return lat < -10 ? "Oceania" : "Asia";
+      }
+
+      /* ===== Real places: countries, states/provinces, counties, cities =====
+         Every land is a real place. Bigger places need a bigger army:
+         City 8+ · County 15+ · State/Province 35+ · Country capital 60+. */
+      var PLACE_TIERS = {
+        city:    { label: "City",             need: 8,  icon: "city" },
+        county:  { label: "County",           need: 15, icon: "map" },
+        state:   { label: "State / Province", need: 35, icon: "flag" },
+        country: { label: "Country capital",  need: 60, icon: "crown" }
+      };
+      /* [name, lonMin, lonMax, latMin, latMax] — specific places first */
+      var COUNTRIES = [
+        ["United Kingdom",-11,2,49,59],["Ireland",-11,-6,51,56],["Iceland",-25,-11,63,67],
+        ["Portugal",-10,-6,36,43],["Spain",-10,4,35,44],["France",-5,8,42,51],
+        ["Belgium & Netherlands",2,8,49,54],["Germany",5,15,47,55],["Denmark",7,13,55,58],
+        ["Norway",4,32,57,72],["Sweden",11,25,55,69],["Finland",20,29.9,59,70],
+        ["Switzerland & Austria",6,17,45,49],["Italy",7,19,37,47],["Poland",14,25,49,55],
+        ["Czechia & Slovakia",12,23,47,51],["Hungary",16,23,45,49],["Romania",20,30,43,49],
+        ["Balkans",13,23,40,46],["Greece",19,29,34,42],["Ukraine",22,40,44,53],
+        ["Turkey",26,45,36,43],["Russia",30,180,50,78],["Belarus & Baltics",21,33,51,60],
+        ["Japan",129,146,30,46],["South Korea",126,130,34,39],["North Korea",124,131,37,43],
+        ["Taiwan",120,122,21,26],["India",68,90,7,36],["Pakistan",61,78,23,37],["Nepal & Bhutan",80,93,26,31],
+        ["Mongolia",87,120,41,53],["China",75,135,18,54],
+        ["Bangladesh",88,93,20,27],["Myanmar",92,101,9,29],["Thailand",97,106,5,21],
+        ["Vietnam",102,110,8,24],["Malaysia",99,120,0,8],["Indonesia",95,142,-11,6],
+        ["Philippines",117,127,5,19],["Sri Lanka",79,82,5,10],["Afghanistan",60,75,29,39],
+        ["Iran",44,64,24,40],["Iraq",38,49,29,38],["Saudi Arabia",34,56,16,32],
+        ["Yemen & Oman",42,60,12,27],["Israel & Jordan",34,40,29,34],["Syria & Lebanon",35,43,32,38],
+        ["Kazakhstan",46,88,40,56],["Central Asia",46,75,35,46],
+        ["Egypt",24,37,22,32],["Libya",9,26,19,34],["Algeria",-9,12,18,37],
+        ["Morocco & Tunisia",-11,12,27,37],["Sudan",21,39,8,23],["Ethiopia",32,44,3,15],
+        ["Somalia",40,52,-2,12],["Kenya",33,42,-5,6],["Tanzania",29,41,-12,0],
+        ["Nigeria",2,15,4,14],["Mali & Niger",-5,16,10,25],["West Africa",-17,4,4,17],
+        ["Congo & Central Africa",8,32,-6,10],["Angola",11,19,-18,-4],["Zambia & Zimbabwe",22,34,-23,-8],
+        ["Mozambique",32,41,-27,-10],["South Africa",16,33,-35,-22],["Namibia & Botswana",11,30,-29,-17],
+        ["Madagascar",43,51,-26,-12],
+        ["Greenland",-60,-20,59,84],["Canada",-141,-52,42,72],["United States",-125,-66,24,50],["Mexico",-118,-86,14,33],
+        ["Central America",-92,-77,7,18],["Cuba & Caribbean",-86,-60,9,24],
+        ["Colombia & Venezuela",-80,-60,0,13],["Peru & Ecuador",-82,-68,-19,1],
+        ["Bolivia & Paraguay",-70,-54,-28,-9],["Chile",-76,-66,-56,-17],["Argentina",-74,-53,-56,-21],
+        ["Brazil",-74,-34,-34,6],
+        ["Australia",112,154,-39,-10],["New Zealand",165,179,-48,-33],["Papua New Guinea",130,150,-11,0]
+      ];
+      var STATES = [
+        /* Canada provinces/territories */
+        ["British Columbia",-140,-114,48,60],["Alberta",-120,-110,49,60],["Saskatchewan",-110,-101,49,60],
+        ["Manitoba",-102,-89,49,60],["Ontario",-95,-74,41,57],["Quebec",-80,-57,44,63],
+        ["New Brunswick",-70,-63,44,49],["Nova Scotia",-67,-59,43,48],["Newfoundland",-60,-52,46,52],
+        ["Yukon",-141,-123,60,70],["Northwest Territories",-137,-109,60,70],["Nunavut",-115,-61,60,84],
+        /* US states (rough boxes, small/specific first) */
+        ["Maine",-71,-66,43,48],["Vermont",-74,-71,42,46],["New Hampshire",-73,-70,42,46],
+        ["Massachusetts",-74,-69,41,43],["Rhode Island",-72,-71,41,43],["Connecticut",-74,-71,40,43],
+        ["New Jersey",-76,-73,38,42],["Delaware",-76,-75,38,40],["Maryland",-80,-75,37,40],
+        ["Hawaii",-162,-154,18,23],["Alaska",-170,-130,54,72],["Florida",-88,-80,24,31],
+        ["Washington",-125,-117,45,50],["Oregon",-125,-117,41,47],["California",-125,-114,32,43],
+        ["Nevada",-121,-114,35,43],["Idaho",-118,-111,41,50],["Montana",-117,-104,44,50],
+        ["Wyoming",-112,-104,40,46],["Utah",-115,-109,36,43],["Colorado",-110,-102,36,42],
+        ["Arizona",-115,-109,31,38],["New Mexico",-110,-103,31,38],["North Dakota",-105,-96,45,50],
+        ["South Dakota",-105,-96,42,46],["Nebraska",-105,-95,40,44],["Kansas",-103,-94,36,41],
+        ["Oklahoma",-104,-94,33,38],["Texas",-107,-93,25,37],["Minnesota",-98,-89,43,50],
+        ["Iowa",-97,-90,40,44],["Missouri",-96,-89,36,41],["Arkansas",-95,-89,33,37],
+        ["Louisiana",-95,-89,28,34],["Wisconsin",-93,-86,42,47],["Illinois",-92,-87,36,43],
+        ["Michigan",-91,-82,41,48],["Indiana",-89,-84,37,42],["Ohio",-85,-80,38,42],
+        ["Kentucky",-90,-82,36,40],["Tennessee",-91,-81,34,37],["Mississippi",-92,-88,30,36],
+        ["Alabama",-89,-85,30,36],["Georgia",-86,-80,30,35],["South Carolina",-84,-78,32,36],
+        ["North Carolina",-85,-75,33,37],["Virginia",-84,-75,36,40],["West Virginia",-83,-77,37,41],
+        ["Pennsylvania",-81,-74,39,43],["New York",-80,-71,40,46],
+        /* Australia states */
+        ["Western Australia",112,130,-36,-13],["Northern Territory",129,138,-27,-10],
+        ["South Australia",129,142,-39,-25],["Queensland",138,154,-29,-10],
+        ["New South Wales",141,154,-38,-28],["Victoria",141,150,-39,-34],["Tasmania",144,149,-44,-40]
+      ];
+      /* [name, lon, lat, rank] rank 3 = country capital, 2 = state capital / big city, 1 = city */
+      var CITIES = [
+        ["London",-0.1,51.5,3],["Paris",2.3,48.9,3],["Berlin",13.4,52.5,3],["Madrid",-3.7,40.4,3],
+        ["Rome",12.5,41.9,3],["Moscow",37.6,55.8,3],["Kyiv",30.5,50.4,3],["Warsaw",21,52.2,3],
+        ["Stockholm",18.1,59.3,3],["Oslo",10.7,59.9,3],["Helsinki",24.9,60.2,3],["Copenhagen",12.6,55.7,3],
+        ["Dublin",-6.3,53.3,3],["Lisbon",-9.1,38.7,3],["Athens",23.7,38,3],["Ankara",32.9,39.9,3],
+        ["Tehran",51.4,35.7,3],["Baghdad",44.4,33.3,3],["Riyadh",46.7,24.6,3],["Islamabad",73.1,33.7,3],
+        ["New Delhi",77.2,28.6,3],["Dhaka",90.4,23.8,3],["Bangkok",100.5,13.8,3],["Hanoi",105.9,21,3],
+        ["Jakarta",106.8,-6.2,3],["Manila",121,14.6,3],["Beijing",116.4,39.9,3],["Seoul",127,37.6,3],
+        ["Tokyo",139.7,35.7,3],["Canberra",149.1,-35.3,3],["Wellington",174.8,-41.3,3],
+        ["Cairo",31.2,30,3],["Abuja",7.5,9.1,3],["Nairobi",36.8,-1.3,3],["Pretoria",28.2,-25.7,3],
+        ["Addis Ababa",38.8,9,3],["Algiers",3.1,36.8,3],["Rabat",-6.8,34,3],["Accra",-0.2,5.6,3],
+        ["Washington DC",-77,38.9,3],["Ottawa",-75.7,45.4,3],["Mexico City",-99.1,19.4,3],
+        ["Brasilia",-47.9,-15.8,3],["Buenos Aires",-58.4,-34.6,3],["Santiago",-70.7,-33.4,3],
+        ["Lima",-77,-12,3],["Bogota",-74.1,4.7,3],["Caracas",-66.9,10.5,3],["Havana",-82.4,23.1,3],
+        ["Reykjavik",-21.9,64.1,3],["Ulaanbaatar",106.9,47.9,3],["Kabul",69.2,34.5,3],
+        ["Toronto",-79.4,43.7,2],["Vancouver",-123.1,49.3,2],["Montreal",-73.6,45.5,2],["Calgary",-114.1,51,2],
+        ["Edmonton",-113.5,53.5,2],["Winnipeg",-97.1,49.9,2],["Halifax",-63.6,44.6,2],["Quebec City",-71.2,46.8,2],
+        ["Regina",-104.6,50.4,2],["Victoria BC",-123.4,48.4,2],["Whitehorse",-135.1,60.7,2],["Yellowknife",-114.4,62.5,2],
+        ["New York",-74,40.7,2],["Los Angeles",-118.2,34.1,2],["Chicago",-87.6,41.9,2],["Houston",-95.4,29.8,2],
+        ["Phoenix",-112.1,33.4,2],["Philadelphia",-75.2,39.9,2],["San Antonio",-98.5,29.4,2],["San Diego",-117.2,32.7,2],
+        ["Dallas",-96.8,32.8,2],["Austin",-97.7,30.3,2],["Jacksonville",-81.7,30.3,2],["Columbus",-83,40,2],
+        ["Charlotte",-80.8,35.2,2],["San Francisco",-122.4,37.8,2],["Seattle",-122.3,47.6,2],["Denver",-105,39.7,2],
+        ["Boston",-71.1,42.4,2],["Nashville",-86.8,36.2,2],["Detroit",-83,42.3,2],["Portland",-122.7,45.5,2],
+        ["Las Vegas",-115.1,36.2,2],["Memphis",-90.1,35.1,2],["Louisville",-85.8,38.3,2],["Milwaukee",-87.9,43,2],
+        ["Baltimore",-76.6,39.3,2],["Albuquerque",-106.7,35.1,2],["Tucson",-110.9,32.2,2],["Sacramento",-121.5,38.6,2],
+        ["Atlanta",-84.4,33.7,2],["Kansas City",-94.6,39.1,2],["Miami",-80.2,25.8,2],["Minneapolis",-93.3,45,2],
+        ["Cleveland",-81.7,41.5,2],["Tampa",-82.5,28,2],["St Louis",-90.2,38.6,2],["Pittsburgh",-80,40.4,2],
+        ["Orlando",-81.4,28.5,2],["Salt Lake City",-111.9,40.8,2],["Anchorage",-149.9,61.2,2],["Honolulu",-157.9,21.3,2],
+        ["Boise",-116.2,43.6,2],["Fargo",-96.8,46.9,2],["Sioux Falls",-96.7,43.5,2],["Omaha",-96,41.3,2],
+        ["Little Rock",-92.3,34.7,2],["Jackson MS",-90.2,32.3,2],["Birmingham",-86.8,33.5,2],["Richmond",-77.5,37.5,2],
+        ["Sydney",151.2,-33.9,2],["Melbourne",145,-37.8,2],["Brisbane",153,-27.5,2],["Perth",115.9,-31.9,2],
+        ["Adelaide",138.6,-34.9,2],["Hobart",147.3,-42.9,2],["Darwin",130.8,-12.5,2],["Auckland",174.8,-36.8,2],
+        ["Sao Paulo",-46.6,-23.6,2],["Rio de Janeiro",-43.2,-22.9,2],["Salvador",-38.5,-13,2],["Fortaleza",-38.5,-3.7,2],
+        ["Manaus",-60,-3.1,2],["Porto Alegre",-51.2,-30,2],["Guadalajara",-103.3,20.7,2],["Monterrey",-100.3,25.7,2],
+        ["Mumbai",72.9,19.1,2],["Kolkata",88.4,22.6,2],["Chennai",80.3,13.1,2],["Bengaluru",77.6,13,2],
+        ["Hyderabad",78.5,17.4,2],["Ahmedabad",72.6,23,2],["Pune",73.9,18.5,2],["Jaipur",75.8,26.9,2],
+        ["Shanghai",121.5,31.2,2],["Guangzhou",113.3,23.1,2],["Shenzhen",114.1,22.5,2],["Chengdu",104.1,30.7,2],
+        ["Wuhan",114.3,30.6,2],["Xian",108.9,34.3,2],["Nanjing",118.8,32.1,2],["Tianjin",117.2,39.1,2],
+        ["Chongqing",106.5,29.6,2],["Harbin",126.6,45.8,2],["Osaka",135.5,34.7,2],["Nagoya",136.9,35.2,2],
+        ["Sapporo",141.3,43.1,2],["Fukuoka",130.4,33.6,2],["Karachi",67,24.9,2],["Lahore",74.3,31.5,2],
+        ["Istanbul",29,41,2],["St Petersburg",30.3,59.9,2],["Novosibirsk",82.9,55,2],["Yekaterinburg",60.6,56.8,2],
+        ["Kazan",49.1,55.8,2],["Minsk",27.6,53.9,2],["Bucharest",26.1,44.4,2],["Budapest",19,47.5,2],
+        ["Prague",14.4,50.1,2],["Vienna",16.4,48.2,2],["Zurich",8.5,47.4,2],["Munich",11.6,48.1,2],
+        ["Hamburg",10,53.6,2],["Milan",9.2,45.5,2],["Barcelona",2.2,41.4,2],["Lyon",4.8,45.8,2],
+        ["Cape Town",18.4,-33.9,2],["Johannesburg",28,-26.2,2],["Lagos",3.4,6.5,2],["Kinshasa",15.3,-4.3,2],
+        ["Khartoum",32.5,15.6,2],["Dar es Salaam",39.3,-6.8,2],["Luanda",13.2,-8.8,2],["Maputo",32.6,-26,2],
+        ["Kuala Lumpur",101.7,3.1,2],["Singapore",103.8,1.4,2],["Ho Chi Minh City",106.7,10.8,2],
+        ["Surabaya",112.7,-7.2,2],["Yangon",96.2,16.8,2],["Colombo",79.9,6.9,2],["Kathmandu",85.3,27.7,2],
+        ["Dubai",55.3,25.3,2],["Jerusalem",35.2,31.8,2],["Beirut",35.5,33.9,2],["Tashkent",69.3,41.3,2],
+        ["Almaty",76.9,43.2,2],["Baku",49.9,40.4,2],["Tbilisi",44.8,41.7,2],
+        ["Kelowna",-119.5,49.9,1],["Prince George",-122.8,53.9,1],["Kamloops",-120.3,50.7,1],["Red Deer",-113.8,52.3,1],
+        ["Saskatoon",-106.7,52.1,1],["Thunder Bay",-89.2,48.4,1],["London Ontario",-81.2,43,1],["Ottawa Valley",-76.5,45.8,1],
+        ["Spokane",-117.4,47.7,1],["Eugene",-123.1,44,1],["Reno",-119.8,39.5,1],["Fresno",-119.8,36.7,1],
+        ["Bakersfield",-119,35.4,1],["El Paso",-106.5,31.8,1],["Wichita",-97.3,37.7,1],["Tulsa",-96,36.2,1],
+        ["Des Moines",-93.6,41.6,1],["Grand Rapids",-85.7,43,1],["Fort Wayne",-85.1,41.1,1],["Toledo",-83.6,41.7,1],
+        ["Lexington",-84.5,38,1],["Knoxville",-83.9,36,1],["Chattanooga",-85.3,35.1,1],["Savannah",-81.1,32.1,1],
+        ["Charleston",-79.9,32.8,1],["Raleigh",-78.6,35.8,1],["Norfolk",-76.3,36.9,1],["Harrisburg",-76.9,40.3,1],
+        ["Buffalo",-78.9,42.9,1],["Rochester",-77.6,43.2,1],["Albany",-73.8,42.7,1],["Portland Maine",-70.3,43.7,1],
+        ["Burlington",-73.2,44.5,1],["Bangor",-68.8,44.8,1],["Fairbanks",-147.7,64.8,1],["Juneau",-134.4,58.3,1],
+        ["Cairns",145.8,-16.9,1],["Townsville",146.8,-19.3,1],["Alice Springs",133.9,-23.8,1],["Geelong",144.4,-38.1,1],
+        ["Wollongong",150.9,-34.4,1],["Newcastle AU",151.8,-32.9,1],["Christchurch",172.6,-43.5,1],["Hamilton NZ",175.3,-37.8,1],
+        ["Inverness",-4.2,57.5,1],["Cardiff",-3.2,51.5,1],["Manchester",-2.2,53.5,1],["Birmingham UK",-1.9,52.5,1],
+        ["Leeds",-1.5,53.8,1],["Glasgow",-4.3,55.9,1],["Edinburgh",-3.2,56,1],["Belfast",-5.9,54.6,1],
+        ["Marseille",5.4,43.3,1],["Toulouse",1.4,43.6,1],["Nantes",-1.6,47.2,1],["Strasbourg",7.8,48.6,1],
+        ["Seville",-6,37.4,1],["Valencia",-0.4,39.5,1],["Bilbao",-2.9,43.3,1],["Porto",-8.6,41.2,1],
+        ["Naples",14.3,40.8,1],["Turin",7.7,45.1,1],["Venice",12.3,45.4,1],["Krakow",20,50.1,1],
+        ["Gdansk",18.7,54.4,1],["Bergen",5.3,60.4,1],["Trondheim",10.4,63.4,1],["Gothenburg",12,57.7,1],
+        ["Malmo",13,55.6,1],["Tampere",23.8,61.5,1],["Oulu",25.5,65,1],["Rovaniemi",25.7,66.5,1],
+        ["Murmansk",33.1,69,1],["Arkhangelsk",40.5,64.5,1],["Krasnoyarsk",92.9,56,1],["Irkutsk",104.3,52.3,1],
+        ["Vladivostok",131.9,43.1,1],["Khabarovsk",135.1,48.5,1],["Yakutsk",129.7,62,1],["Norilsk",88.2,69.3,1],
+        ["Urumqi",87.6,43.8,1],["Lanzhou",103.8,36.1,1],["Kunming",102.7,25,1],["Guiyang",106.6,26.6,1],
+        ["Changsha",112.9,28.2,1],["Zhengzhou",113.6,34.8,1],["Jinan",117,36.7,1],["Shenyang",123.4,41.8,1],
+        ["Dalian",121.6,38.9,1],["Qingdao",120.4,36.1,1],["Hangzhou",120.2,30.3,1],["Fuzhou",119.3,26.1,1],
+        ["Lucknow",81,26.8,1],["Patna",85.1,25.6,1],["Bhopal",77.4,23.3,1],["Indore",75.9,22.7,1],
+        ["Nagpur",79.1,21.1,1],["Surat",72.8,21.2,1],["Kochi",76.3,10,1],["Coimbatore",77,11,1],
+        ["Chiang Mai",99,18.8,1],["Da Nang",108.2,16.1,1],["Cebu",123.9,10.3,1],["Davao",125.6,7.1,1],
+        ["Medan",98.7,3.6,1],["Palembang",104.8,-3,1],["Makassar",119.4,-5.1,1],["Jayapura",140.7,-2.6,1],
+        ["Port Moresby",147.2,-9.5,1],["Noumea",166.5,-22.3,1],["Suva",178.4,-18.1,1],
+        ["Marrakech",-8,31.6,1],["Casablanca",-7.6,33.6,1],["Tunis",10.2,36.8,1],["Tripoli",13.2,32.9,1],
+        ["Alexandria",29.9,31.2,1],["Aswan",32.9,24.1,1],["Port Sudan",37.2,19.6,1],["Mogadishu",45.3,2,1],
+        ["Mombasa",39.7,-4.1,1],["Kampala",32.6,0.3,1],["Kigali",30.1,-1.9,1],["Lusaka",28.3,-15.4,1],
+        ["Harare",31.1,-17.8,1],["Windhoek",17.1,-22.6,1],["Gaborone",25.9,-24.6,1],["Durban",31,-29.9,1],
+        ["Port Elizabeth",25.6,-34,1],["Bloemfontein",26.2,-29.1,1],["Antananarivo",47.5,-18.9,1],
+        ["Abidjan",-4,5.3,1],["Dakar",-17.4,14.7,1],["Bamako",-8,12.6,1],["Ouagadougou",-1.5,12.4,1],
+        ["Kano",8.5,12,1],["Ibadan",3.9,7.4,1],["Douala",9.7,4.1,1],["Libreville",9.4,0.4,1],
+        ["Recife",-34.9,-8.1,1],["Belem",-48.5,-1.5,1],["Goiania",-49.3,-16.7,1],["Curitiba",-49.3,-25.4,1],
+        ["Cordoba",-64.2,-31.4,1],["Rosario",-60.7,-32.9,1],["Mendoza",-68.8,-32.9,1],["Ushuaia",-68.3,-54.8,1],
+        ["Punta Arenas",-70.9,-53.2,1],["Antofagasta",-70.4,-23.7,1],["Arequipa",-71.5,-16.4,1],
+        ["Cusco",-72,-13.5,1],["Guayaquil",-79.9,-2.2,1],["Quito",-78.5,-0.2,1],["Medellin",-75.6,6.2,1],
+        ["Cartagena",-75.5,10.4,1],["Maracaibo",-71.6,10.6,1],["La Paz",-68.2,-16.5,1],["Asuncion",-57.6,-25.3,1],
+        ["Montevideo",-56.2,-34.9,1],["Tijuana",-117,32.5,1],["Cancun",-86.8,21.2,1],["Merida",-89.6,21,1],
+        ["Puebla",-98.2,19.1,1],["Leon MX",-101.7,21.1,1],["Hermosillo",-110.9,29.1,1],["Chihuahua",-106.1,28.6,1],
+        ["Santo Domingo",-69.9,18.5,1],["San Juan",-66.1,18.5,1],["Kingston",-76.8,18,1],["Panama City",-79.5,9,1],
+        ["San Jose CR",-84.1,9.9,1],["Guatemala City",-90.5,14.6,1],["Tegucigalpa",-87.2,14.1,1],
+        ["Nuuk",-51.7,64.2,1],["Iqaluit",-68.5,63.7,1],["Inuvik",-133.7,68.4,1],["Churchill",-94.2,58.8,1]
+      ];
+      var STATE_GROUPS = {
+        "Canada": STATES.slice(0, 12),
+        "United States": STATES.slice(12, STATES.length - 7),
+        "Australia": STATES.slice(STATES.length - 7)
+      };
+      var CAPITAL_COUNTRY = {
+        "London":"United Kingdom","Paris":"France","Berlin":"Germany","Madrid":"Spain","Rome":"Italy",
+        "Moscow":"Russia","Kyiv":"Ukraine","Warsaw":"Poland","Stockholm":"Sweden","Oslo":"Norway",
+        "Helsinki":"Finland","Copenhagen":"Denmark","Dublin":"Ireland","Lisbon":"Portugal","Athens":"Greece",
+        "Ankara":"Turkey","Tehran":"Iran","Baghdad":"Iraq","Riyadh":"Saudi Arabia","Islamabad":"Pakistan",
+        "New Delhi":"India","Dhaka":"Bangladesh","Bangkok":"Thailand","Hanoi":"Vietnam","Jakarta":"Indonesia",
+        "Manila":"Philippines","Beijing":"China","Seoul":"South Korea","Tokyo":"Japan","Canberra":"Australia",
+        "Wellington":"New Zealand","Cairo":"Egypt","Abuja":"Nigeria","Nairobi":"Kenya","Pretoria":"South Africa",
+        "Addis Ababa":"Ethiopia","Algiers":"Algeria","Rabat":"Morocco & Tunisia","Accra":"West Africa",
+        "Washington DC":"United States","Ottawa":"Canada","Mexico City":"Mexico","Brasilia":"Brazil",
+        "Buenos Aires":"Argentina","Santiago":"Chile","Lima":"Peru & Ecuador","Bogota":"Colombia & Venezuela",
+        "Caracas":"Colombia & Venezuela","Havana":"Cuba & Caribbean","Reykjavik":"Iceland",
+        "Ulaanbaatar":"Mongolia","Kabul":"Afghanistan"
+      };
+      function boxName(list, lon, lat) {
+        var best = null, bestArea = Infinity;
+        for (var i = 0; i < list.length; i++) {
+          var b = list[i];
+          if (lon >= b[1] && lon <= b[2] && lat >= b[3] && lat <= b[4]) {
+            var area = (b[2] - b[1]) * (b[4] - b[3]);
+            if (area < bestArea) { bestArea = area; best = b[0]; }
+          }
+        }
+        return best;
+      }
+      function cityDist(lon, lat, city) {
+        var dx = Math.min(Math.abs(lon - city[1]), 360 - Math.abs(lon - city[1]));
+        return Math.hypot(dx, lat - city[2]);
+      }
+      function placeOf(lon, lat) {
+        var country = boxName(COUNTRIES, lon, lat) || regionName(lon, lat);
+        var stateName = STATE_GROUPS[country] ? boxName(STATE_GROUPS[country], lon, lat) : null;
+        var nearest = null, nearestD = Infinity, cap = null, capD = Infinity, big = null, bigD = Infinity;
+        CITIES.forEach(function (city) {
+          var d = cityDist(lon, lat, city);
+          if (d < nearestD) { nearestD = d; nearest = city; }
+          if (city[3] === 3 && d < capD) { capD = d; cap = city; }
+          if (city[3] === 2 && d < bigD) { bigD = d; big = city; }
+        });
+        var tier, placeName, shortName;
+        if (cap && capD <= 4.7 && (capD <= bigD + 0.5 || capD <= 3.9)) {
+          tier = "country";
+          if (CAPITAL_COUNTRY[cap[0]]) country = CAPITAL_COUNTRY[cap[0]];
+          placeName = country + " — " + cap[0] + " (country capital)";
+          shortName = cap[0];
+        } else if (big && bigD <= 4.5) {
+          tier = "state";
+          placeName = (stateName || big[0] + " State") + " — " + big[0];
+          shortName = big[0];
+        } else if (nearest && nearestD <= 5.1) {
+          tier = "city";
+          placeName = nearest[0];
+          shortName = nearest[0];
+        } else {
+          tier = "county";
+          var base = nearest && nearestD <= 14 ? nearest[0] : (stateName || country);
+          if (nearest && nearestD > 5) {
+            var dir = (lat > nearest[2] + 2 ? "North " : lat < nearest[2] - 2 ? "South " : "") +
+                      (lon > nearest[1] + 2 ? "East " : lon < nearest[1] - 2 ? "West " : "");
+            base = dir + base;
+          }
+          placeName = base + " County";
+          shortName = placeName;
+        }
+        var anchorName = tier === "country" ? cap[0] : tier === "state" ? big[0] :
+                         tier === "city" ? nearest[0] : "";
+        return {
+          country: country, stateName: stateName || "", cityName: nearest ? nearest[0] : "",
+          anchorName: anchorName,
+          tier: tier, placeName: placeName, shortName: shortName
+        };
+      }
+
+      /* Build the land grid once */
+      var LANDS = [];        /* {id,row,col,lon,lat,terrain,name} */
+      var GRID = {};         /* "r,c" -> land id */
+      (function buildLands() {
+        for (var r = 0; r < ROWS; r++) {
+          for (var c = 0; c < COLS; c++) {
+            var lon = lonOf(c), lat = latOf(r);
+            if (!isLand(lon, lat)) continue;
+            var id = LANDS.length;
+            var place = placeOf(lon, lat);
+            LANDS.push({
+              id: id, row: r, col: c, lon: lon, lat: lat,
+              terrain: terrainOf(lon, lat, r, c),
+              name: place.placeName, placeName: place.placeName, shortName: place.shortName,
+              country: place.country, stateName: place.stateName, cityName: place.cityName,
+              anchorName: place.anchorName,
+              tier: place.tier
+            });
+            GRID[r + "," + c] = id;
+          }
+        }
+      })();
+      /* Each capital / big city / city is ONE territory. Neighbouring lands
+         that would duplicate it become directional counties instead. */
+      (function dedupePlaces() {
+        var rank = { country: 3, state: 2, city: 1, county: 0 };
+        var groups = {};
+        LANDS.forEach(function (land) {
+          if (land.tier === "county" || !land.anchorName) return;
+          (groups[land.anchorName] = groups[land.anchorName] || []).push(land);
+        });
+        Object.keys(groups).forEach(function (cityName) {
+          var group = groups[cityName];
+          if (group.length < 2) return;
+          var city = null;
+          CITIES.forEach(function (c) { if (c[0] === cityName) city = c; });
+          group.sort(function (a, b) {
+            return rank[b.tier] - rank[a.tier] ||
+              (city ? cityDist(a.lon, a.lat, city) - cityDist(b.lon, b.lat, city) : a.id - b.id);
+          });
+          var keep = group[0];
+          group.slice(1).forEach(function (land) {
+            var dir = (land.lat > keep.lat ? "North " : land.lat < keep.lat ? "South " : "") +
+                      (land.lon > keep.lon ? "East " : land.lon < keep.lon ? "West " : "");
+            land.tier = "county";
+            land.placeName = dir + cityName + " County";
+            land.shortName = land.placeName;
+            land.name = land.placeName;
+          });
+        });
+        var seen = {};
+        LANDS.forEach(function (land) {
+          if (seen[land.placeName]) {
+            seen[land.placeName]++;
+            land.placeName = land.placeName + " " + seen[land.placeName];
+            land.shortName = land.placeName;
+            land.name = land.placeName;
+          } else seen[land.placeName] = 1;
+        });
+      })();
+      var TOTAL = LANDS.length;
+
+      /* Neighbours: touching lands, plus a boat hop over one water cell */
+      var NEIGHBOURS = LANDS.map(function (land) {
+        var out = [], seen = {};
+        for (var dr = -2; dr <= 2; dr++) {
+          for (var dc = -2; dc <= 2; dc++) {
+            if (!dr && !dc) continue;
+            var r2 = land.row + dr;
+            var c2 = ((land.col + dc) % COLS + COLS) % COLS;
+            if (r2 < 0 || r2 >= ROWS) continue;
+            var nid = GRID[r2 + "," + c2];
+            if (nid === undefined || seen[nid]) continue;
+            var dist = Math.max(Math.abs(dr), Math.abs(dc));
+            if (dist === 2) {
+              /* only across water: the cell in between must be sea */
+              var mr = land.row + Math.round(dr / 2);
+              var mc = ((land.col + Math.round(dc / 2)) % COLS + COLS) % COLS;
+              if (GRID[mr + "," + mc] !== undefined) continue;
+            }
+            seen[nid] = true;
+            out.push(nid);
+          }
+        }
+        return out;
+      });
+
+      /* Boat routes: link separate land masses (Americas–Asia, Australia,
+         Greenland, New Zealand, Hawaii…) so every land on Earth can be reached. */
+      var SEA_ROUTES = [];
+      (function linkWorld() {
+        function components() {
+          var comp = new Array(TOTAL).fill(-1), count = 0;
+          for (var i = 0; i < TOTAL; i++) {
+            if (comp[i] !== -1) continue;
+            var stack = [i]; comp[i] = count;
+            while (stack.length) {
+              var id = stack.pop();
+              NEIGHBOURS[id].forEach(function (n) {
+                if (comp[n] === -1) { comp[n] = count; stack.push(n); }
+              });
+            }
+            count++;
+          }
+          return { comp: comp, count: count };
+        }
+        for (var guard = 0; guard < 12; guard++) {
+          var info = components();
+          if (info.count <= 1) break;
+          var bestA = -1, bestB = -1, bestD = Infinity;
+          for (var a = 0; a < TOTAL; a++) {
+            for (var b = a + 1; b < TOTAL; b++) {
+              if (info.comp[a] === info.comp[b]) continue;
+              var dx = Math.min(Math.abs(LANDS[a].lon - LANDS[b].lon),
+                                360 - Math.abs(LANDS[a].lon - LANDS[b].lon));
+              var d = dx * dx + Math.pow(LANDS[a].lat - LANDS[b].lat, 2);
+              if (d < bestD) { bestD = d; bestA = a; bestB = b; }
+            }
+          }
+          if (bestA === -1) break;
+          NEIGHBOURS[bestA].push(bestB);
+          NEIGHBOURS[bestB].push(bestA);
+          SEA_ROUTES.push([bestA, bestB]);
+        }
+      })();
+
+      /* ================= Factions & tech ================= */
+      var PLAYER = 0, NATIVE = 6;
+      var FACTIONS = [
+        { name: "Blue Nation",     color: "#2f7df6" },
+        { name: "Crimson Empire",  color: "#e5484d" },
+        { name: "Emerald Kingdom", color: "#1faa59" },
+        { name: "Sun Empire",      color: "#f2a007" },
+        { name: "Violet Sultanate",color: "#8b46c7" },
+        { name: "Iron Khanate",    color: "#5b6b7a" },
+        { name: "Native peoples",  color: "#9a7b4f" }
+      ];
+      var SETTLEMENTS = ["No village", "Village", "Town", "City"];
+      var SETTLEMENT_ICON = ["", "house", "town", "city"];
+
+      var TECHS = [
+        {
+          key: "tools", title: "Tools", icon: "hammer",
+          levels: ["Wooden tools", "Iron tools", "Steel tools", "Master workshops"],
+          blurb: "Cheaper building · more wood",
+          costs: [null, { gold: 70, wood: 40 }, { gold: 180, wood: 100 }, { gold: 400, wood: 220 }]
+        },
+        {
+          key: "farming", title: "Farming", icon: "wheat",
+          levels: ["Hand farming", "Heavy ploughs", "Windmills", "Crop rotation"],
+          blurb: "Farms grow more food",
+          costs: [null, { gold: 60, food: 60 }, { gold: 160, food: 160 }, { gold: 380, food: 380 }]
+        },
+        {
+          key: "weapons", title: "Weapons", icon: "swords",
+          levels: ["Spears & bows", "Iron swords", "Crossbows", "Knights & longbows"],
+          blurb: "+1 to battle dice",
+          costs: [null, { gold: 90, wood: 50 }, { gold: 220, wood: 120 }, { gold: 500, wood: 260 }]
+        }
+      ];
+      var DIFFICULTY = {
+        easy:   { aiAttacks: 2, aiIncome: 0.8, nativeTroops: 0.8 },
+        normal: { aiAttacks: 3, aiIncome: 1,   nativeTroops: 1 },
+        hard:   { aiAttacks: 5, aiIncome: 1.35, nativeTroops: 1.25 }
+      };
+      var START_SPOTS = {
+        europe: [12, 49], namerica: [-98, 39], samerica: [-58, -18],
+        africa: [20, 4], asia: [104, 34], australia: [134, -26]
+      };
+
+      /* ================= State ================= */
+      var state = null;
+      var gameId = 0;
+      var soundOn = true, fastAI = false, audioCtx = null;
+      var currentMode = "single";           /* "single" | "online" */
+      var snapshots = { single: null, online: null };  /* both games stay alive */
+      var account = { name: "", nation: "", signedIn: false };
+      /* Online accounts backend (Supabase). Fill these two in once the
+         Supabase project exists and sign-in + saved civilizations turn on.
+         Until then the page says so plainly and guest play + codes work. */
+      var SUPABASE_URL = "";
+      var SUPABASE_ANON_KEY = "";
+      var SEASON_MS = 7 * 24 * 60 * 60 * 1000;  /* online season = 1 week */
+
+      /* Drawn medieval icon from the SVG sprite at the top of the page. */
+      function icon(name) {
+        return '<svg class="ico" aria-hidden="true"><use href="#i-' + name + '"></use></svg>';
+      }
+      function esc(s) {
+        return String(s).replace(/[&<>"']/g, function (ch) {
+          return { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[ch];
+        });
+      }
+      function fmt(n) { return Math.round(n).toLocaleString("en-US"); }
+      /* Money: 1 gold in the game = $1,000. Single-player win needs $10,000,000. */
+      function money(gold) { return "$" + fmt(gold * 1000); }
+      var WIN_MONEY_GOLD = 10000;  /* $10,000,000 */
+      function factionName(f) {
+        if (f === PLAYER) {
+          var v = document.getElementById("nationName").value.trim();
+          return v || "Blue Nation";
+        }
+        if (state && state.factionNames && state.factionNames[f]) return state.factionNames[f];
+        return FACTIONS[f].name;
+      }
+      function requiredArmy(id) { return PLACE_TIERS[LANDS[id].tier].need; }
+      function tierLabel(id) { return PLACE_TIERS[LANDS[id].tier].label; }
+      function isHumanFaction(f) {
+        return !!(state && state.mode === "online" && f < (state.humanNames || []).length);
+      }
+      function powerOf(f) {
+        return landsOf(f) * 10 + troopsOf(f) + Math.floor(populationOf(f) / 2000) +
+          (state.capitalOf[f] >= 0 ? 25 : 0);
+      }
+      function biggestArmy(f) {
+        var best = 0, bestId = -1;
+        state.territories.forEach(function (t, i) {
+          if (t.owner === f && t.troops > best) { best = t.troops; bestId = i; }
+        });
+        return { troops: best, id: bestId };
+      }
+      function landIncome(id) {
+        var t = state.territories[id];
+        var ter = TERRAIN[LANDS[id].terrain];
+        var tech = state.factions[t.owner].tech;
+        var inc = {
+          food: ter.food + t.farm * (4 + tech.farming * 3) + t.settlement * 2,
+          gold: 2 + t.settlement * 4,
+          wood: ter.wood + tech.tools
+        };
+        if (state.capitalOf[t.owner] === id && t.owner !== NATIVE) {
+          inc.gold += 30; inc.food += 10; inc.wood += 8;  /* capital makes the most money */
+        }
+        return inc;
+      }
+      function seasonEndsAt() { return state && state.seasonStart ? state.seasonStart + SEASON_MS : 0; }
+      function seasonLeftText() {
+        if (!state || state.mode !== "online" || !state.seasonStart) return "";
+        var left = seasonEndsAt() - Date.now();
+        if (left <= 0) return "Season over!";
+        var days = Math.floor(left / 86400000);
+        var hours = Math.floor((left % 86400000) / 3600000);
+        var mins = Math.floor((left % 3600000) / 60000);
+        return days > 0 ? days + "d " + hours + "h left" : hours + "h " + mins + "m left";
+      }
+      function moneyLeader() {
+        /* online winner = most money (gold) among the real players */
+        var best = null;
+        (state.humanNames || []).forEach(function (name, idx) {
+          var slot = state.factionNames.indexOf(name);
+          if (slot < 0) slot = idx;
+          var gold = state.factions[slot].gold;
+          var lands = landsOf(slot);
+          if (!best || gold > best.gold || (gold === best.gold && lands > best.lands)) {
+            best = { name: name, gold: gold, lands: lands, slot: slot };
+          }
+        });
+        return best;
+      }
+      function eraName(year) {
+        if (year < 1200) return "Early Middle Ages";
+        if (year < 1400) return "High Middle Ages";
+        if (year < 1600) return "Late Middle Ages";
+        return "Age of Empires";
+      }
+      function landsOf(f) {
+        var n = 0;
+        state.territories.forEach(function (t) { if (t.owner === f) n++; });
+        return n;
+      }
+      function troopsOf(f) {
+        var n = 0;
+        state.territories.forEach(function (t) { if (t.owner === f) n += t.troops; });
+        return n;
+      }
+      function populationOf(f) {
+        var n = 0;
+        state.territories.forEach(function (t) {
+          if (t.owner !== f) return;
+          n += 800 + t.settlement * t.settlement * 4500 + t.farm * 1200;
+        });
+        return n;
+      }
+      function landLabel(id) {
+        return LANDS[id].placeName;
+      }
+      function coordLabel(id) {
+        var l = LANDS[id];
+        return Math.abs(l.lat) + "°" + (l.lat >= 0 ? "N" : "S") + ", " +
+               Math.abs(l.lon) + "°" + (l.lon >= 0 ? "E" : "W");
+      }
+
+      /* Income per year for a faction */
+      function incomeOf(f) {
+        var tech = state.factions[f].tech;
+        var food = 0, gold = 0, wood = 0;
+        state.territories.forEach(function (t, i) {
+          if (t.owner !== f) return;
+          var ter = TERRAIN[LANDS[i].terrain];
+          food += ter.food;
+          wood += ter.wood + tech.tools;
+          gold += 2 + t.settlement * 4;
+          food += t.farm * (4 + tech.farming * 3);
+          food += t.settlement * 2;
+          if (state.capitalOf[f] === i && f !== NATIVE) {
+            gold += 30; food += 10; wood += 8;  /* your one capital makes the most money */
+          }
+        });
+        /* armies eat */
+        food -= Math.floor(troopsOf(f) / 12);
+        return { food: food, gold: gold, wood: wood };
+      }
+      function attacksPerYear(f) {
+        var cities = 0, towns = 0;
+        state.territories.forEach(function (t) {
+          if (t.owner !== f) return;
+          if (t.settlement === 3) cities++;
+          if (t.settlement === 2) towns++;
+        });
+        return Math.min(24, 5 + Math.floor(landsOf(f) / 12) + cities + Math.floor(towns / 3));
+      }
+      function buildCost(base, f) {
+        var discount = 1 - state.factions[f].tech.tools * 0.12;
+        var out = {};
+        for (var k in base) out[k] = Math.max(1, Math.round(base[k] * discount));
+        return out;
+      }
+      function costText(cost) {
+        var parts = [];
+        if (cost.food) parts.push(cost.food + " food");
+        if (cost.gold) parts.push(money(cost.gold));
+        if (cost.wood) parts.push(cost.wood + " wood");
+        return parts.join(" + ");
+      }
+      function canAfford(f, cost) {
+        if (!cost) return true;
+        var r = state.factions[f];
+        return (!cost.food || r.food >= cost.food) &&
+               (!cost.gold || r.gold >= cost.gold) &&
+               (!cost.wood || r.wood >= cost.wood);
+      }
+      function pay(f, cost) {
+        var r = state.factions[f];
+        if (cost.food) r.food -= cost.food;
+        if (cost.gold) r.gold -= cost.gold;
+        if (cost.wood) r.wood -= cost.wood;
+      }
+
+      /* ================= Sound ================= */
+      function tone(freq, dur, type, delay) {
+        if (!soundOn) return;
+        try {
+          if (!audioCtx) audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+          if (audioCtx.state === "suspended") audioCtx.resume();
+          var t = audioCtx.currentTime + (delay || 0);
+          var osc = audioCtx.createOscillator(), gain = audioCtx.createGain();
+          osc.type = type || "triangle";
+          osc.frequency.setValueAtTime(freq, t);
+          gain.gain.setValueAtTime(0.11, t);
+          gain.gain.exponentialRampToValueAtTime(0.001, t + dur);
+          osc.connect(gain); gain.connect(audioCtx.destination);
+          osc.start(t); osc.stop(t + dur);
+        } catch (e) { /* silent is fine */ }
+      }
+      function sfx(name) {
+        if (name === "place") tone(520, 0.09, "triangle");
+        else if (name === "build") { tone(392, 0.1, "triangle"); tone(523, 0.14, "triangle", 0.09); }
+        else if (name === "dice") { tone(220, 0.07, "square"); tone(170, 0.08, "square", 0.08); }
+        else if (name === "win") { tone(660, 0.12, "triangle"); tone(880, 0.16, "triangle", 0.1); }
+        else if (name === "lose") tone(196, 0.22, "sawtooth");
+        else if (name === "capture") { tone(523, 0.12, "triangle"); tone(659, 0.12, "triangle", 0.1); tone(784, 0.2, "triangle", 0.2); }
+        else if (name === "research") { tone(440, 0.12, "sine"); tone(660, 0.12, "sine", 0.11); tone(880, 0.22, "sine", 0.22); }
+        else if (name === "powerup") { tone(784, 0.12, "triangle", 0.25); tone(988, 0.12, "triangle", 0.37); tone(1319, 0.24, "triangle", 0.49); }
+      }
+      function wait(ms) {
+        return new Promise(function (resolve) { setTimeout(resolve, fastAI ? ms * 0.3 : ms); });
+      }
+
+      /* ================= Map drawing & camera ================= */
+      var SVGNS = "http://www.w3.org/2000/svg";
+      function svgEl(tag, attrs) {
+        var el = document.createElementNS(SVGNS, tag);
+        for (var k in attrs) el.setAttribute(k, attrs[k]);
+        return el;
+      }
+      var landEls = [];
+      var view = { x: 0, y: 0, w: MAP_W };   /* height follows the box shape */
+
+      function viewHeight() {
+        var svg = document.getElementById("map");
+        var rect = svg.getBoundingClientRect();
+        var aspect = rect.height > 0 ? rect.height / rect.width : 0.55;
+        return view.w * aspect;
+      }
+      function clampView() {
+        view.w = Math.max(320, Math.min(MAP_W, view.w));
+        var h = viewHeight();
+        view.x = Math.max(-80, Math.min(MAP_W - view.w + 80, view.x));
+        if (h >= MAP_H) view.y = (MAP_H - h) / 2;
+        else view.y = Math.max(-80, Math.min(MAP_H - h + 80, view.y));
+        if (view.w >= MAP_W) { view.x = 0; }
+      }
+      function applyView() {
+        clampView();
+        var svg = document.getElementById("map");
+        svg.setAttribute("viewBox", view.x + " " + view.y + " " + view.w + " " + viewHeight());
+        svg.classList.toggle("zoomed", view.w < MAP_W - 1);
+        svg.classList.toggle("zoom-mid", view.w < 1900 && view.w >= 1200);
+        svg.classList.toggle("zoom-in", view.w < 1200);
+      }
+      function zoomAt(factor, cx, cy) {
+        var h = viewHeight();
+        var px = cx === undefined ? view.x + view.w / 2 : cx;
+        var py = cy === undefined ? view.y + h / 2 : cy;
+        var newW = Math.max(320, Math.min(MAP_W, view.w * factor));
+        var ratio = newW / view.w;
+        view.x = px - (px - view.x) * ratio;
+        view.y = py - (py - view.y) * ratio;
+        view.w = newW;
+        applyView();
+      }
+      function centreOnLand(id, width) {
+        var l = LANDS[id];
+        view.w = width || 1100;
+        view.x = xOfLon(l.lon) - view.w / 2;
+        view.y = yOfLat(l.lat) - viewHeight() / 2;
+        applyView();
+      }
+      function wholeWorld() {
+        view.w = MAP_W; view.x = 0; view.y = (MAP_H - viewHeight()) / 2;
+        applyView();
+      }
+
+      function buildMap() {
+        var map = document.getElementById("map");
+        map.innerHTML = "";
+        landEls = [];
+        var defs = svgEl("defs", {});
+        var grad = svgEl("linearGradient", { id: "ocean", x1: "0", y1: "0", x2: "0", y2: "1" });
+        grad.appendChild(svgEl("stop", { offset: "0%", "stop-color": "#2a7fb8" }));
+        grad.appendChild(svgEl("stop", { offset: "100%", "stop-color": "#123f66" }));
+        defs.appendChild(grad);
+        map.appendChild(defs);
+        map.appendChild(svgEl("rect", { x: -600, y: -1400, width: MAP_W + 1200, height: MAP_H + 2800, fill: "url(#ocean)" }));
+
+        /* graticule */
+        for (var lon = -160; lon < 180; lon += 20) {
+          map.appendChild(svgEl("line", { x1: xOfLon(lon), y1: 0, x2: xOfLon(lon), y2: MAP_H, stroke: "rgba(255,255,255,.13)", "stroke-width": 2 }));
+        }
+        for (var lat = -40; lat < 84; lat += 20) {
+          map.appendChild(svgEl("line", { x1: 0, y1: yOfLat(lat), x2: MAP_W, y2: yOfLat(lat), stroke: "rgba(255,255,255,.13)", "stroke-width": 2 }));
+        }
+
+        /* continent base shapes (the Google-Earth-style land under the territories) */
+        POLYS.forEach(function (poly) {
+          var pts = poly.map(function (p) { return xOfLon(p[0]) + "," + yOfLat(p[1]); }).join(" ");
+          map.appendChild(svgEl("polygon", { points: pts, fill: "#7fae5f", stroke: "#e8dcb0", "stroke-width": 5, "stroke-linejoin": "round" }));
+        });
+        ISLANDS.forEach(function (e) {
+          map.appendChild(svgEl("ellipse", {
+            cx: xOfLon(e[0]), cy: yOfLat(e[1]), rx: e[2] * SCALE, ry: e[3] * SCALE,
+            fill: "#7fae5f", stroke: "#e8dcb0", "stroke-width": 4
+          }));
+        });
+        DESERTS.forEach(function (e) {
+          map.appendChild(svgEl("ellipse", {
+            cx: xOfLon(e[0]), cy: yOfLat(e[1]), rx: e[2] * SCALE, ry: e[3] * SCALE,
+            fill: "rgba(226,199,138,.75)", "pointer-events": "none"
+          }));
+        });
+        /* Antarctica (decoration — too cold to settle) */
+        map.appendChild(svgEl("path", {
+          d: "M 0 " + MAP_H + " L 0 " + (MAP_H - 55) + " Q 700 " + (MAP_H - 95) + " 1500 " + (MAP_H - 60) +
+             " Q 2400 " + (MAP_H - 100) + " 3100 " + (MAP_H - 55) + " L " + MAP_W + " " + (MAP_H - 70) +
+             " L " + MAP_W + " " + MAP_H + " Z",
+          fill: "#f4f8fb", "pointer-events": "none"
+        }));
+
+        /* playable lands */
+        var cellPx = CELL * SCALE;
+        LANDS.forEach(function (land) {
+          var x = xOfLon(land.lon - CELL / 2), y = yOfLat(land.lat + CELL / 2);
+          var g = svgEl("g", { "class": "territory", tabindex: "0", role: "button",
+            "aria-label": land.placeName + ", " + PLACE_TIERS[land.tier].label +
+              ", needs an army of " + PLACE_TIERS[land.tier].need + " or more to take" });
+          var rect = svgEl("rect", {
+            "class": "land", x: x + 1.5, y: y + 1.5, width: cellPx - 3, height: cellPx - 3, rx: 7
+          });
+          g.appendChild(rect);
+          /* No name labels here — two stroked text nodes per land made
+             zooming laggy and covered the map. The name shows in the
+             side panel when a place is tapped. */
+          var icon = svgEl("g", { "class": "terr-icon" });
+          g.appendChild(icon);
+          var badge = svgEl("circle", { "class": "troop-badge", cx: x + cellPx - 14, cy: y + 14, r: 13 });
+          var count = svgEl("text", { "class": "troop-count", x: x + cellPx - 14, y: y + 15 });
+          g.appendChild(badge);
+          g.appendChild(count);
+          g.addEventListener("keydown", function (ev) {
+            if (ev.key === "Enter" || ev.key === " ") { ev.preventDefault(); tapTerritory(land.id); }
+          });
+          g.dataset.landId = land.id;
+          map.appendChild(g);
+          landEls[land.id] = { group: g, rect: rect, icon: icon, count: count, x: x, y: y, iconKey: null };
+        });
+
+        /* dashed boat routes between far-apart lands */
+        SEA_ROUTES.forEach(function (pair) {
+          var a = LANDS[pair[0]], b = LANDS[pair[1]];
+          if (Math.abs(a.lon - b.lon) > 180) return; /* wraps the edge — skip drawing */
+          map.appendChild(svgEl("line", {
+            x1: xOfLon(a.lon), y1: yOfLat(a.lat), x2: xOfLon(b.lon), y2: yOfLat(b.lat),
+            stroke: "rgba(255,255,255,.65)", "stroke-width": 3, "stroke-dasharray": "10 9",
+            "stroke-linecap": "round", "pointer-events": "none"
+          }));
+        });
+
+        /* labels */
+        var labels = [
+          ["NORTH AMERICA", -102, 47, "continent-label"], ["SOUTH AMERICA", -60, -18, "continent-label"],
+          ["AFRICA", 19, 6, "continent-label"], ["EUROPE", 16, 52, "continent-label"],
+          ["ASIA", 92, 47, "continent-label"], ["AUSTRALIA", 134, -27, "continent-label"],
+          ["Pacific Ocean", -152, -12, "ocean-label"], ["Atlantic Ocean", -32, 8, "ocean-label"],
+          ["Indian Ocean", 80, -24, "ocean-label"], ["Arctic Ocean", 60, 79, "ocean-label"]
+        ];
+        labels.forEach(function (l) {
+          var t = svgEl("text", { "class": l[3], x: xOfLon(l[1]), y: yOfLat(l[2]) });
+          t.textContent = l[0];
+          map.appendChild(t);
+        });
+
+        setupCamera(map);
+        applyView();
+      }
+
+      function setupCamera(map) {
+        var pointers = {};
+        var dragStart = null, moved = 0, pinchDist = 0;
+        function toSvg(clientX, clientY) {
+          var rect = map.getBoundingClientRect();
+          return [
+            view.x + (clientX - rect.left) / rect.width * view.w,
+            view.y + (clientY - rect.top) / rect.height * viewHeight()
+          ];
+        }
+        map.addEventListener("pointerdown", function (ev) {
+          map.setPointerCapture(ev.pointerId);
+          pointers[ev.pointerId] = [ev.clientX, ev.clientY];
+          moved = 0;
+          dragStart = { x: ev.clientX, y: ev.clientY, vx: view.x, vy: view.y, target: ev.target };
+          var ids = Object.keys(pointers);
+          if (ids.length === 2) {
+            var a = pointers[ids[0]], b = pointers[ids[1]];
+            pinchDist = Math.hypot(a[0] - b[0], a[1] - b[1]);
+          }
+        });
+        map.addEventListener("pointermove", function (ev) {
+          if (!pointers[ev.pointerId]) return;
+          pointers[ev.pointerId] = [ev.clientX, ev.clientY];
+          var ids = Object.keys(pointers);
+          var rect = map.getBoundingClientRect();
+          if (ids.length === 2) {
+            var a = pointers[ids[0]], b = pointers[ids[1]];
+            var d = Math.hypot(a[0] - b[0], a[1] - b[1]);
+            if (pinchDist > 0 && d > 0) {
+              var mid = toSvg((a[0] + b[0]) / 2, (a[1] + b[1]) / 2);
+              zoomAt(pinchDist / d, mid[0], mid[1]);
+            }
+            pinchDist = d;
+            moved = 99;
+            return;
+          }
+          if (!dragStart) return;
+          var dx = ev.clientX - dragStart.x, dy = ev.clientY - dragStart.y;
+          moved = Math.max(moved, Math.hypot(dx, dy));
+          if (moved > 5) {
+            view.x = dragStart.vx - dx / rect.width * view.w;
+            view.y = dragStart.vy - dy / rect.height * viewHeight();
+            applyView();
+          }
+        });
+        function endPointer(ev) {
+          var wasTap = moved <= 6 && Object.keys(pointers).length === 1;
+          delete pointers[ev.pointerId];
+          if (wasTap && dragStart) {
+            var node = dragStart.target;
+            while (node && node !== map && !(node.dataset && node.dataset.landId !== undefined)) node = node.parentNode;
+            if (node && node.dataset && node.dataset.landId !== undefined) {
+              tapTerritory(parseInt(node.dataset.landId, 10));
+            }
+          }
+          if (!Object.keys(pointers).length) { dragStart = null; pinchDist = 0; }
+        }
+        map.addEventListener("pointerup", endPointer);
+        map.addEventListener("pointercancel", endPointer);
+        map.addEventListener("wheel", function (ev) {
+          ev.preventDefault();
+          var p = toSvg(ev.clientX, ev.clientY);
+          zoomAt(ev.deltaY > 0 ? 1.18 : 0.85, p[0], p[1]);
+        }, { passive: false });
+      }
+
+      /* Drawn map icons: gold capital star, castle, village/town/city, farm.
+         Each is a few filled shapes with a dark outline so it reads on any
+         nation's colour. Only redrawn when a land's buildings change. */
+      var MAP_ICONS = {
+        star: [
+          { d: "M12 2.6l2.9 6 6.5.9-4.7 4.5 1.1 6.4L12 17.3l-5.8 3.1 1.1-6.4L2.6 9.5l6.5-.9Z", fill: "#f7b731" }
+        ],
+        castle: [
+          { d: "M12 6.4V2.4l4.6 1.7L12 5.8Z", fill: "#c63a2e" },
+          { d: "M5 21.5V9.8h2.7V7h3.1v2.8h2.4V7h3.1v2.8H19v11.7Z", fill: "#c3ced6" },
+          { d: "M10 21.5v-3.8a2 2 0 0 1 4 0v3.8Z", fill: "#4a3520" }
+        ],
+        house: [
+          { d: "M6.5 11.5h11v9h-11Z", fill: "#f2d5a0" },
+          { d: "M3.4 12 12 4.2 20.6 12l-2 1.8L12 7.6 5.4 13.8Z", fill: "#b5502f" },
+          { d: "M10.4 20.5v-4.6h3.2v4.6Z", fill: "#6b4423" }
+        ],
+        town: [
+          { d: "M3.6 13.2h8.4v7.3H3.6Z", fill: "#f2d5a0" },
+          { d: "M2.2 13.6 7.8 8.4l5.6 5.2-1.6 1.5-4-3.7-4 3.7Z", fill: "#b5502f" },
+          { d: "M13.4 14.6h7.4v5.9h-7.4Z", fill: "#e8eef2" },
+          { d: "M12.2 15l4.9-4.6 4.9 4.6-1.5 1.4-3.4-3.2-3.4 3.2Z", fill: "#24507a" },
+          { d: "M6.4 20.5v-3.6h2.8v3.6Z", fill: "#6b4423" }
+        ],
+        city: [
+          { d: "M4.6 21.5V10h5v11.5Z", fill: "#d9c7a7" },
+          { d: "M9.6 21.5V5.6h6v15.9Z", fill: "#c9b8a3" },
+          { d: "M15.6 21.5V12h4.2v9.5Z", fill: "#d9c7a7" },
+          { d: "M9.2 6 12.6 2.8 16 6Z", fill: "#24507a" },
+          { d: "M4.2 10.4 7.1 7.4l2.9 3Z", fill: "#b5502f" },
+          { d: "M11.6 21.5v-3.4h2v3.4Z", fill: "#4a3520" }
+        ],
+        farm: [
+          { d: "M11.2 21.5h1.6V10h-1.6Z", fill: "#a8741a" },
+          { d: "M12 10.6C9.2 10.6 7.3 8.7 7.3 5.6c2.8 0 4.7 1.9 4.7 5Z", fill: "#f2c14e" },
+          { d: "M12 10.6c2.8 0 4.7-1.9 4.7-5-2.8 0-4.7 1.9-4.7 5Z", fill: "#e8a812" },
+          { d: "M12 15.2c-2.8 0-4.7-1.9-4.7-5 2.8 0 4.7 1.9 4.7 5Z", fill: "#f2c14e" },
+          { d: "M12 15.2c2.8 0 4.7-1.9 4.7-5-2.8 0-4.7 1.9-4.7 5Z", fill: "#e8a812" },
+          { d: "M11.2 10h1.6V3.4h-1.6Z", fill: "#a8741a" }
+        ]
+      };
+      function drawTerrIcon(el, key) {
+        while (el.icon.firstChild) el.icon.removeChild(el.icon.firstChild);
+        if (!key) return;
+        var names = key.split("+");
+        names.forEach(function (name, idx) {
+          var parts = MAP_ICONS[name];
+          if (!parts) return;
+          var cx = names.length > 1 ? el.x + 12 + idx * 17 : el.x + 16;
+          var cy = el.y + 15;
+          var scale = names.length > 1 ? 0.68 : 0.95;
+          var g = svgEl("g", {
+            transform: "translate(" + (cx - 12 * scale) + " " + (cy - 12 * scale) + ") scale(" + scale + ")"
+          });
+          parts.forEach(function (part) {
+            g.appendChild(svgEl("path", {
+              d: part.d, fill: part.fill,
+              stroke: "rgba(24,36,24,.6)", "stroke-width": 1.15, "stroke-linejoin": "round"
+            }));
+          });
+          el.icon.appendChild(g);
+        });
+      }
+
+      /* ================= Rendering ================= */
+      function rankedFactions() {
+        var rows = [0, 1, 2, 3, 4, 5, 6].map(function (f) {
+          return { f: f, lands: landsOf(f), troops: troopsOf(f),
+                   gold: f === NATIVE ? 0 : state.factions[f].gold, power: powerOf(f) };
+        });
+        if (state.mode === "online") {
+          /* online season winner = most money at the end */
+          rows.sort(function (a, b) { return b.gold - a.gold || b.lands - a.lands || a.f - b.f; });
+        } else {
+          rows.sort(function (a, b) { return b.lands - a.lands || b.troops - a.troops || a.f - b.f; });
+        }
+        return rows;
+      }
+
+      function render() {
+        if (!state) return;
+        var i, t, el;
+        for (i = 0; i < TOTAL; i++) {
+          t = state.territories[i];
+          el = landEls[i];
+          if (!el) continue;
+          el.rect.setAttribute("fill", FACTIONS[t.owner].color);
+          el.rect.setAttribute("fill-opacity", t.owner === NATIVE ? "0.38" : "0.72");
+          el.count.textContent = t.troops;
+          var iconKey = t.castle ? "castle"
+            : t.settlement ? SETTLEMENT_ICON[t.settlement]
+            : t.farm ? "farm" : "";
+          if (state.capitalOf[t.owner] === i && t.owner !== NATIVE) {
+            iconKey = iconKey ? "star+" + iconKey : "star";
+          }
+          if (el.iconKey !== iconKey) { el.iconKey = iconKey; drawTerrIcon(el, iconKey); }
+          var cls = "territory";
+          if (state.selected === i) cls += " selected";
+          if (state.phase === "play" && state.selected !== null &&
+              state.territories[state.selected].owner === PLAYER &&
+              t.owner !== PLAYER && NEIGHBOURS[state.selected].indexOf(i) !== -1) {
+            cls += state.territories[state.selected].troops >= requiredArmy(i) ? " targetable" : " too-big";
+          }
+          if (state.fighterA === i) cls += " fighter-a";
+          if (state.fighterD === i) cls += " fighter-d";
+          el.group.setAttribute("class", cls);
+        }
+
+        document.getElementById("statusBar").style.background =
+          state.phase === "pick" ? "#24507a" : FACTIONS[state.statusFaction].color;
+        document.getElementById("yearLabel").textContent =
+          "Year " + state.year +
+          (state.mode === "online" ? " · " + seasonLeftText() : "");
+        document.getElementById("statusText").textContent = state.message;
+        document.getElementById("mapHint").textContent =
+          state.phase === "pick" ? "Tap a place to start" : "Drag · zoom · tap a place";
+        var badge = document.getElementById("modeBadge");
+        badge.textContent = state.mode === "online"
+          ? "Online · " + seasonLeftText() : "Single Player";
+        badge.className = "mode-badge" + (state.mode === "online" ? " online" : "");
+        document.getElementById("accountBadge").textContent =
+          account.name ? account.name + (account.signedIn ? "" : " (guest)") : "Guest";
+        document.getElementById("onlineSetup").hidden =
+          !(state.mode === "online" && state.phase === "pick");
+        var passPanel = document.getElementById("passPanel");
+        if (state.phase === "pass" && state.mode === "online") {
+          var nextName = state.humanNames[state.pendingNextIdx] || "the next player";
+          var leader = moneyLeader();
+          passPanel.hidden = false;
+          document.getElementById("passTitle").textContent = "Done! Next: " + nextName;
+          document.getElementById("passText").innerHTML =
+            icon("letter") + " Send <b>" + esc(nextName) + "</b> the turn code, or pass this device.<br>" +
+            icon("hourglass") + " <b>" + seasonLeftText() + "</b> · Most money " + icon("trophy") + " wins" +
+            (leader ? " — <b>" + esc(leader.name) + "</b> leads (" + money(leader.gold) + ")" : "");
+          document.getElementById("passPlayBtn").textContent = "Pass to " + nextName + " →";
+        } else {
+          passPanel.hidden = true;
+        }
+
+        /* resources */
+        var me = state.factions[PLAYER];
+        var inc = state.phase === "pick" ? { food: 0, gold: 0, wood: 0 } : incomeOf(PLAYER);
+        var myLands = landsOf(PLAYER);
+        function chip(iconName, value, label) {
+          return '<div class="res-chip"><b>' + icon(iconName) + " " + value + "</b><span>" + label + "</span></div>";
+        }
+        document.getElementById("resourceBar").innerHTML =
+          chip("wheat", fmt(me.food), "Food " + (inc.food >= 0 ? "+" : "") + inc.food + "/yr") +
+          chip("coin", money(me.gold), "Money +" + money(inc.gold) + "/yr") +
+          chip("logs", fmt(me.wood), "Wood +" + inc.wood + "/yr") +
+          chip("map", myLands + " / " + TOTAL, "Land · " + (TOTAL ? Math.floor(myLands / TOTAL * 100) : 0) + "%") +
+          chip("people", fmt(populationOf(PLAYER)), "People") +
+          chip("shield", state.phase === "pick" ? "—" : fmt(powerOf(PLAYER)), "Power") +
+          chip("star", state.capitalOf[PLAYER] >= 0 ? LANDS[state.capitalOf[PLAYER]].shortName : "—", "Capital") +
+          chip("swords", state.phase === "play" ? state.attacksLeft : "—", "Attacks left") +
+          (state.mode === "online"
+            ? chip("trophy", moneyLeader() ? money(moneyLeader().gold) : "—",
+                   "Money leader: " + (moneyLeader() ? esc(moneyLeader().name) : "—"))
+            : chip("target", myLands + " / " + Math.ceil(TOTAL / 4) + (myLands >= Math.ceil(TOTAL / 4) ? " " + icon("check") : ""),
+                   "Goal: 1/4 map") +
+              chip("target", money(me.gold) + (me.gold >= WIN_MONEY_GOLD ? " " + icon("check") : ""),
+                   "Goal: $10M"));
+
+        /* leaderboard */
+        var ranked = rankedFactions();
+        document.getElementById("boardHint").textContent = state.mode === "online"
+          ? seasonLeftText() + " · Most money wins"
+          : "Most land first · Win: 1/4 map + $10M";
+        document.getElementById("leaderboard").innerHTML = ranked.map(function (row, idx) {
+          var pct = Math.round(row.lands / TOTAL * 100);
+          var dead = row.lands === 0;
+          var capId = state.capitalOf[row.f];
+          var capText = row.f === NATIVE || capId < 0 ? "" : icon("star") + " " + esc(LANDS[capId].shortName);
+          var humanTag = isHumanFaction(row.f) ? '<span class="you-tag">PLAYER</span>' : "";
+          return '<div class="board-row' + (idx === 0 && !dead ? " leader" : "") + (dead ? " dead" : "") + '">' +
+            '<div class="rank">' + (idx === 0 && !dead ? icon("crown") : (idx + 1)) + "</div>" +
+            '<span class="dot" style="background:' + FACTIONS[row.f].color + '"></span>' +
+            '<div class="who"><div class="name">' + esc(factionName(row.f)) +
+              (row.f === PLAYER ? '<span class="you-tag">YOU</span>' : humanTag) + "</div>" +
+              '<div class="bar"><i style="width:' + pct + "%;background:" + FACTIONS[row.f].color + '"></i></div>' +
+              (capText ? '<div style="font-size:12px;font-weight:800;color:var(--muted);margin-top:3px">' +
+                capText + "</div>" : "") + "</div>" +
+            '<div class="nums">' + money(row.gold) +
+              "<small>" + (dead ? "wiped out" : row.lands + " places · " + fmt(row.troops) + " " + icon("swords")) + "</small></div></div>";
+        }).join("");
+        document.getElementById("statCaptured").textContent = state.stats.captured;
+        document.getElementById("statWon").textContent = state.stats.won;
+        document.getElementById("statLost").textContent = state.stats.lost;
+
+        renderLandPanel();
+        renderTech();
+
+        var phaseLine = document.getElementById("phaseLine");
+        var label = "", disabled = false;
+        if (state.phase === "pick") {
+          phaseLine.innerHTML = state.mode === "online"
+            ? icon("hourglass") + " " + seasonLeftText() + " · Most money " + icon("trophy") + " wins<br>Tap a place to start"
+            : "Tap a place to start";
+          label = "Pick a place";
+          disabled = true;
+        } else if (state.phase === "pass") {
+          var nextName2 = state.humanNames[state.pendingNextIdx] || "the next player";
+          phaseLine.innerHTML = icon("letter") + " Send <b>" + esc(nextName2) + "</b> the turn code, or pass this device.";
+          label = "Pass to " + nextName2 + " →";
+        } else if (state.phase === "play") {
+          phaseLine.innerHTML = icon("swords") + " <b>" + state.attacksLeft + "</b> attacks left" +
+            (state.capitalAlert ? "<br><b>" + esc(state.capitalAlert) + "</b>" : "");
+          label = "End year " + state.year + " →";
+        } else if (state.phase === "move") {
+          phaseLine.innerHTML = icon("flag") + " You took it! Pick troops to move in ↑";
+          label = "Pick troops ↑";
+          disabled = true;
+        } else if (state.phase === "ai") {
+          phaseLine.innerHTML = "Other nations moving…";
+          label = "Wait…";
+          disabled = true;
+        } else {
+          phaseLine.innerHTML = "Game over.";
+          label = "Play again";
+        }
+        document.querySelectorAll(".primary-action").forEach(function (btn) {
+          btn.textContent = label;
+          btn.disabled = disabled || state.busy;
+        });
+        document.getElementById("startGrid").style.display = state.phase === "pick" ? "" : "none";
+
+        renderBattle();
+      }
+
+      function renderLandPanel() {
+        var title = document.getElementById("landTitle");
+        var hint = document.getElementById("landHint");
+        var facts = document.getElementById("landFacts");
+        var grid = document.getElementById("buildGrid");
+        var id = state.selected;
+        if (id === null || id === undefined) {
+          title.textContent = state.phase === "pick" ? "Pick a place" : "Tap a place";
+          hint.textContent = state.phase === "pick"
+            ? "Tap a place to start. That is your capital."
+            : "Tap your land to build. Tap yellow land to attack.";
+          facts.innerHTML = "";
+          grid.innerHTML = "";
+          return;
+        }
+        var land = LANDS[id], t = state.territories[id];
+        var mine = t.owner === PLAYER && state.phase !== "pick";
+        var isCapital = state.capitalOf[t.owner] === id && t.owner !== NATIVE;
+        var need = requiredArmy(id);
+        var big = biggestArmy(PLAYER);
+        title.innerHTML = (isCapital ? icon("star") + " " : "") +
+          icon(PLACE_TIERS[land.tier].icon) + " " + esc(land.placeName);
+        hint.textContent = state.phase === "pick"
+          ? "This will be your capital."
+          : mine
+            ? (isCapital ? "Your capital. Most money. Guard it!"
+                         : "Your land. Build + recruit, then attack yellow land.")
+            : "Owner: " + factionName(t.owner) +
+              (isCapital ? " CAPITAL — take it, they lose 1/3 power!" : "") +
+              " · Army needed: " + need + "+ · Yours: " + big.troops +
+              (big.troops >= need ? " — enough" : " — recruit more");
+        var incHere = landIncome(id);
+        facts.innerHTML =
+          '<div class="fact"><span>Type</span>' + icon(PLACE_TIERS[land.tier].icon) + " " + tierLabel(id) + "</div>" +
+          '<div class="fact"><span>Army needed</span>' + icon("swords") + " " + need + "+</div>" +
+          '<div class="fact"><span>Owner</span>' + esc(factionName(t.owner)) + (isCapital ? " " + icon("star") : "") + "</div>" +
+          '<div class="fact"><span>Troops</span>' + t.troops + "</div>" +
+          '<div class="fact"><span>Buildings</span>' +
+            (((t.settlement ? icon(SETTLEMENT_ICON[t.settlement]) + " " + SETTLEMENTS[t.settlement] : "") +
+              (t.farm ? " " + icon("wheat") + " farm " + t.farm : "") +
+              (t.castle ? " " + icon("castle") + " castle" : "")) || "—") + "</div>" +
+          '<div class="fact"><span>Makes / year</span>' + icon("coin") + " " + money(incHere.gold) +
+            " · " + icon("wheat") + " " + incHere.food + " · " + icon("logs") + " " + incHere.wood + "</div>";
+
+        if (!mine || state.phase !== "play") { grid.innerHTML = ""; return; }
+        var buttons = [];
+        function btn(action, title2, sub, cost, disabled2) {
+          buttons.push('<button class="btn build-btn" type="button" data-build="' + action + '"' +
+            (disabled2 || !canAfford(PLAYER, cost) ? " disabled" : "") + "><b>" + title2 + "</b><span>" +
+            sub + (cost ? " · " + costText(cost) : "") + "</span></button>");
+        }
+        var recruitCost = { food: 15, gold: 10 };
+        btn("recruit", icon("swords") + " +5 troops", "Army now " + t.troops, recruitCost, t.troops >= 95);
+        btn("recruit10", icon("swords") + " +10 troops", "Bigger army = bigger places", { food: 28, gold: 19 }, t.troops >= 90);
+        if (t.farm < 3) {
+          var farmCost = buildCost({ wood: 20 + t.farm * 25, gold: 10 + t.farm * 15 }, PLAYER);
+          btn("farm", icon("wheat") + " " + (t.farm ? "Farm level " + (t.farm + 1) : "Build farm"),
+            "More food", farmCost, false);
+        }
+        if (t.settlement < 3) {
+          var next = t.settlement + 1;
+          var settleCost = buildCost({ wood: 25 * next, gold: 20 * next, food: 10 * next }, PLAYER);
+          btn("settlement", icon(SETTLEMENT_ICON[next]) + " Build " + SETTLEMENTS[next].toLowerCase(),
+            "More money + people", settleCost, false);
+        }
+        if (!t.castle) {
+          btn("castle", icon("castle") + " Build castle", "Harder to take",
+            buildCost({ gold: 60, wood: 40 }, PLAYER), false);
+        }
+        if (!isCapital) {
+          btn("capital", icon("star") + " Make capital",
+            t.settlement < 1 ? "Needs a village" :
+              state.capitalMovedYear === state.year ? "Already moved this year" : "Most money",
+            { gold: 80 }, t.settlement < 1 || state.capitalMovedYear === state.year);
+        }
+        btn("move", state.moveMode ? icon("flag") + " Tap a neighbour of yours…" : icon("flag") + " Move troops",
+          "Half army → your neighbour", null, t.troops < 2);
+        grid.innerHTML = buttons.join("");
+        grid.querySelectorAll("[data-build]").forEach(function (b) {
+          b.addEventListener("click", function () { buildAction(b.dataset.build); });
+        });
+      }
+
+      function renderTech() {
+        var me = state.factions[PLAYER];
+        document.getElementById("techList").innerHTML = TECHS.map(function (tech) {
+          var level = me.tech[tech.key];
+          var maxed = level >= tech.levels.length - 1;
+          var cost = maxed ? null : tech.costs[level + 1];
+          var pips = tech.levels.map(function (_, i) {
+            return '<i class="' + (i <= level ? "on" : "") + '"></i>';
+          }).join("");
+          return '<div class="tech-row"><h3>' + icon(tech.icon) + " " + tech.title + ": " + esc(tech.levels[level]) + "</h3>" +
+            "<p>" + tech.blurb + "</p>" +
+            '<div class="tech-pips">' + pips + "</div>" +
+            (maxed
+              ? '<button class="btn" type="button" disabled>Best ' + icon("check") + '</button>'
+              : '<button class="btn gold" type="button" data-tech="' + tech.key + '"' +
+                (state.phase !== "play" || !canAfford(PLAYER, cost) ? " disabled" : "") +
+                ">" + icon("up") + " " + esc(tech.levels[level + 1]) + " · " + costText(cost) + "</button>") +
+            "</div>";
+        }).join("");
+        document.querySelectorAll("[data-tech]").forEach(function (b) {
+          b.addEventListener("click", function () { research(b.dataset.tech); });
+        });
+      }
+
+      function addLog(text, faction) {
+        var log = document.getElementById("log");
+        var li = document.createElement("li");
+        li.innerHTML = '<span class="dot" style="background:' + FACTIONS[faction].color + '"></span><span>' + esc(text) + "</span>";
+        log.insertBefore(li, log.firstChild);
+        while (log.children.length > 8) log.removeChild(log.lastChild);
+      }
+
+      /* ================= Battle ================= */
+      var PIP_POS = {
+        1: [[50,50]], 2: [[28,28],[72,72]], 3: [[26,26],[50,50],[74,74]],
+        4: [[28,28],[72,28],[28,72],[72,72]], 5: [[26,26],[74,26],[50,50],[26,74],[74,74]],
+        6: [[28,24],[72,24],[28,50],[72,50],[28,76],[72,76]]
+      };
+      function dieHTML(value, defender, rolling) {
+        var shown = Math.max(1, Math.min(6, value));
+        var pips = PIP_POS[shown].map(function (p) {
+          return '<span class="pip" style="left:' + p[0] + "%;top:" + p[1] + '%"></span>';
+        }).join("");
+        return '<span class="die' + (defender ? " defender" : "") + (rolling ? " rolling" : "") +
+          '" role="img" aria-label="rolled ' + value + '">' + pips + "</span>";
+      }
+      function weaponBonus(f) { return f === NATIVE ? state.nativeWeapons : state.factions[f].tech.weapons; }
+      function defenceBonus(targetId, defender) {
+        var bonus = TERRAIN[LANDS[targetId].terrain].defence;
+        return bonus;
+      }
+
+      function renderBattle() {
+        var panel = document.getElementById("battlePanel");
+        var b = state.battle;
+        document.body.classList.toggle("battle-open", !!b);
+        if (!b) { panel.hidden = true; return; }
+        panel.hidden = false;
+        var src = state.territories[b.source], tgt = state.territories[b.target];
+        document.getElementById("battleTitle").textContent =
+          landLabel(b.source) + "  →  " + landLabel(b.target);
+        document.getElementById("battleVs").textContent =
+          factionName(b.attacker) + " army " + src.troops + " vs " +
+          factionName(b.defender) + " army " + tgt.troops + (tgt.castle ? " (castle)" : "") +
+          " · Needs " + requiredArmy(b.target) + "+" +
+          (state.capitalOf[b.defender] === b.target && b.defender !== NATIVE ? " · CAPITAL!" : "");
+        var diceRow = document.getElementById("diceRow");
+        if (b.aDice.length) {
+          diceRow.innerHTML =
+            '<span class="dice-side"><span class="who">Attacker</span>' +
+              b.aDice.map(function (d) { return dieHTML(d, false, b.rolling); }).join("") + "</span>" +
+            '<span class="dice-side"><span class="who">Defender</span>' +
+              b.dDice.map(function (d) { return dieHTML(d, true, b.rolling); }).join("") + "</span>";
+        } else {
+          diceRow.innerHTML = '<span style="font-weight:800;color:#bcd7ee">Biggest dice win. Ties = defender wins.</span>';
+        }
+        document.getElementById("battleResult").textContent = b.result || "";
+        var isPlayerBattle = b.attacker === PLAYER && state.phase !== "ai";
+        var moveMode = state.phase === "move";
+        document.getElementById("attackBtn").hidden = !isPlayerBattle || moveMode;
+        document.getElementById("blitzBtn").hidden = !isPlayerBattle || moveMode;
+        document.getElementById("closeBattleBtn").hidden = !isPlayerBattle || moveMode;
+        document.getElementById("confirmMoveBtn").hidden = !moveMode;
+        document.getElementById("moveRow").hidden = !moveMode;
+        document.getElementById("attackBtn").disabled = state.busy || src.troops < requiredArmy(b.target);
+        document.getElementById("blitzBtn").disabled = state.busy || src.troops < requiredArmy(b.target);
+        document.getElementById("closeBattleBtn").disabled = state.busy;
+        if (moveMode && state.pendingMove) {
+          var slider = document.getElementById("moveSlider");
+          slider.min = state.pendingMove.min;
+          slider.max = state.pendingMove.max;
+          slider.value = state.pendingMove.value;
+          document.getElementById("moveNum").textContent = state.pendingMove.value;
+        }
+      }
+
+      function rollDie() { return 1 + Math.floor(Math.random() * 6); }
+
+      /* Power-ups: taking land might spawn one. City/county 30%,
+         state 40%, country capital 50% — and bigger places pay more. */
+      function maybePowerup(source, target) {
+        var tier = LANDS[target].tier;
+        var chance = tier === "country" ? 0.5 : tier === "state" ? 0.4 : 0.3;
+        if (Math.random() >= chance) return null;
+        var mult = tier === "country" ? 2 : tier === "state" ? 1.5 : 1;
+        var src = state.territories[source], tgt = state.territories[target];
+        var me = state.factions[PLAYER];
+        var kinds = ["money", "supplies", "attack"];
+        if (src.troops < 95) kinds.push("troops");
+        if (!tgt.castle) kinds.push("castle");
+        var kind = kinds[Math.floor(Math.random() * kinds.length)];
+        if (kind === "money") {
+          var gold = Math.round(45 * mult);
+          me.gold += gold;
+          return { icon: "coin", text: "Treasure +" + money(gold) + "!" };
+        }
+        if (kind === "troops") {
+          var amount = Math.round(9 * mult);
+          var added = Math.min(99, src.troops + amount) - src.troops;
+          src.troops += added;
+          return { icon: "swords", text: "Reinforcements +" + added + " troops!" };
+        }
+        if (kind === "supplies") {
+          var food = Math.round(70 * mult), wood = Math.round(45 * mult);
+          me.food += food; me.wood += wood;
+          return { icon: "chest", text: "Supplies +" + food + " food, +" + wood + " wood!" };
+        }
+        if (kind === "attack") {
+          var extra = tier === "country" ? 2 : 1;
+          state.attacksLeft += extra;
+          return { icon: "bolt", text: "Extra attack" + (extra > 1 ? "s +" + extra : " +1") + " this year!" };
+        }
+        tgt.castle = true;
+        return { icon: "castle", text: "Free castle on " + landLabel(target) + "!" };
+      }
+      var powerupTimer = null;
+      function showPowerupPop(target, powerup) {
+        var pop = document.getElementById("powerupPop");
+        if (!pop || !powerup) return;
+        var land = LANDS[target];
+        var left = (xOfLon(land.lon) - view.x) / view.w * 100;
+        var top = (yOfLat(land.lat) - view.y) / viewHeight() * 100;
+        pop.style.left = Math.max(14, Math.min(86, left)) + "%";
+        pop.style.top = Math.max(12, Math.min(86, top)) + "%";
+        pop.innerHTML = icon("chest") + " Power-up! " + icon(powerup.icon) + " " + esc(powerup.text);
+        pop.hidden = false;
+        pop.classList.remove("show");
+        void pop.offsetWidth;  /* restart the pop animation */
+        pop.classList.add("show");
+        clearTimeout(powerupTimer);
+        powerupTimer = setTimeout(function () { pop.hidden = true; }, 2750);
+      }
+
+      function performRoll(source, target) {
+        var src = state.territories[source], tgt = state.territories[target];
+        var attacker = src.owner, defender = tgt.owner;
+        var aCount = Math.min(3, src.troops - 1);
+        var dCount = Math.min(2 + (tgt.castle ? 1 : 0), tgt.troops);
+        var aDice = [], dDice = [], i;
+        for (i = 0; i < aCount; i++) aDice.push(rollDie() + weaponBonus(attacker));
+        for (i = 0; i < dCount; i++) dDice.push(rollDie() + weaponBonus(defender) + (i === 0 ? defenceBonus(target, defender) : 0));
+        aDice.sort(function (a, b) { return b - a; });
+        dDice.sort(function (a, b) { return b - a; });
+        var aLoss = 0, dLoss = 0;
+        for (i = 0; i < Math.min(aCount, dCount); i++) {
+          if (aDice[i] > dDice[i]) dLoss++; else aLoss++;
+        }
+        src.troops -= aLoss;
+        tgt.troops -= dLoss;
+        if (attacker === PLAYER) {
+          if (dLoss > aLoss) state.stats.won++;
+          else if (aLoss > dLoss) state.stats.lost++;
+        }
+        var captured = false, capitalTaken = false, capitalLoot = 0, powerup = null;
+        if (tgt.troops <= 0) {
+          captured = true;
+          var wasCapital = defender !== NATIVE && state.capitalOf[defender] === target;
+          tgt.owner = attacker;
+          tgt.troops = 0;
+          if (attacker === PLAYER) state.stats.captured++;
+          if (wasCapital) {
+            capitalTaken = true;
+            /* Losing your capital = lose 1/3 of your power.
+               Attacker gains the looted money/food/wood. */
+            var defRes = state.factions[defender];
+            var atkRes = state.factions[attacker];
+            capitalLoot = Math.floor(defRes.gold / 3);
+            ["food", "gold", "wood"].forEach(function (k) {
+              var cut = Math.floor(defRes[k] / 3);
+              defRes[k] -= cut;
+              if (atkRes) atkRes[k] += cut;
+            });
+            state.territories.forEach(function (t2) {
+              if (t2.owner === defender) t2.troops = Math.max(1, Math.floor(t2.troops * 2 / 3));
+            });
+            /* new capital = their strongest remaining place (if any) */
+            var bestId = -1, bestTroops = -1;
+            state.territories.forEach(function (t2, i2) {
+              if (t2.owner === defender && t2.troops > bestTroops) { bestTroops = t2.troops; bestId = i2; }
+            });
+            state.capitalOf[defender] = bestId;
+            var alertText = factionName(attacker) + " took " + factionName(defender) +
+              "'s CAPITAL! They lose 1/3 power.";
+            addLog(alertText, attacker);
+            if (defender === PLAYER || attacker === PLAYER) state.capitalAlert = alertText;
+          }
+          if (defender !== NATIVE && landsOf(defender) === 0) {
+            state.capitalOf[defender] = -1;
+            addLog(factionName(defender) + " is out!", attacker);
+          }
+          if (defender === NATIVE && landsOf(NATIVE) === 0) {
+            addLog("All native land taken.", attacker);
+          }
+          /* A power-up might spawn on the land you just took */
+          if (attacker === PLAYER) powerup = maybePowerup(source, target);
+        }
+        return { aDice: aDice, dDice: dDice, aLoss: aLoss, dLoss: dLoss, captured: captured,
+                 attacker: attacker, defender: defender, capitalTaken: capitalTaken,
+                 capitalLoot: capitalLoot, powerup: powerup };
+      }
+
+      function describeRoll(res, target) {
+        var text = "Dice " + res.aDice.join(", ") + " vs " + res.dDice.join(", ") + " — ";
+        if (res.captured) text += factionName(res.attacker) + " took " + landLabel(target) + "!" +
+          (res.capitalTaken ? " CAPITAL! They lose 1/3 power. Loot: " + money(res.capitalLoot) : "") +
+          (res.powerup ? " Power-up spawned: " + res.powerup.text : "");
+        else if (res.dLoss > 0 && res.aLoss === 0) text += "Defender -" + res.dLoss + " troops";
+        else if (res.aLoss > 0 && res.dLoss === 0) text += "Attacker -" + res.aLoss + " troops";
+        else text += "Both lose troops.";
+        return text;
+      }
+
+      /* ================= Player actions ================= */
+      function nearestLand(lon, lat) {
+        var best = 0, bestD = Infinity;
+        LANDS.forEach(function (l) {
+          var dx = Math.min(Math.abs(l.lon - lon), 360 - Math.abs(l.lon - lon));
+          var d = dx * dx + (l.lat - lat) * (l.lat - lat);
+          if (d < bestD) { bestD = d; best = l.id; }
+        });
+        return best;
+      }
+      function landDistance(a, b) {
+        var la = LANDS[a], lb = LANDS[b];
+        var dx = Math.min(Math.abs(la.lon - lb.lon), 360 - Math.abs(la.lon - lb.lon));
+        return Math.hypot(dx, la.lat - lb.lat);
+      }
+
+      function foundCivilization(startId) {
+        /* online setup: real players + their nation names */
+        if (state.mode === "online") {
+          var count = parseInt(document.getElementById("playerCount").value, 10) || 2;
+          var names = [factionName(PLAYER)];
+          for (var pi = 2; pi <= count; pi++) {
+            var v = document.getElementById("friendName" + pi).value.trim();
+            names.push(v || ("Player " + pi + " Nation"));
+          }
+          state.humanNames = names;
+          state.currentHumanIdx = 0;
+          state.pendingNextIdx = null;
+          names.forEach(function (n, idx) { state.factionNames[idx] = n; });
+          if (!state.seasonStart) state.seasonStart = Date.now();
+        }
+        /* player capital */
+        var cap = state.territories[startId];
+        cap.owner = PLAYER; cap.troops = 22; cap.settlement = 1; cap.farm = 1; cap.castle = false;
+        state.capitalOf[PLAYER] = startId;
+        /* AI capitals: as far from everyone else as possible */
+        var placed = [startId];
+        for (var f = 1; f <= 5; f++) {
+          var best = -1, bestScore = -Infinity;
+          for (var i = 0; i < TOTAL; i++) {
+            if (state.territories[i].owner !== NATIVE) continue;
+            var minD = Infinity;
+            placed.forEach(function (p) { minD = Math.min(minD, landDistance(i, p)); });
+            var score = minD + seeded(LANDS[i].row, LANDS[i].col, f) * 18;
+            if (LANDS[i].terrain === "snow" || LANDS[i].terrain === "desert") score -= 26;
+            if (LANDS[i].terrain === "plains" || LANDS[i].terrain === "forest") score += 8;
+            if (LANDS[i].tier === "country") score -= 30;
+            if (LANDS[i].tier === "state") score -= 14;
+            if (score > bestScore) { bestScore = score; best = i; }
+          }
+          var t = state.territories[best];
+          t.owner = f; t.troops = 22; t.settlement = 1; t.farm = 1; t.castle = false;
+          state.capitalOf[f] = best;
+          placed.push(best);
+        }
+        state.phase = "play";
+        state.selected = startId;
+        state.attacksLeft = attacksPerYear(PLAYER);
+        state.statusFaction = PLAYER;
+        state.message = "Capital: " + LANDS[startId].placeName +
+          ". Build, grow your army, attack yellow land" +
+          (state.mode === "online" ? " · " + seasonLeftText() + " · Most money wins"
+                                   : " · Win: 1/4 map + $10M");
+        addLog(factionName(PLAYER) + " capital: " + LANDS[startId].placeName, PLAYER);
+        for (var g = 1; g <= 5; g++) {
+          addLog(factionName(g) + " capital: " + LANDS[state.capitalOf[g]].placeName, g);
+        }
+        sfx("capture");
+        centreOnLand(startId, 1150);
+        render();
+      }
+
+      function tapTerritory(id) {
+        if (!state || state.busy || state.phase === "ai" || state.phase === "over" ||
+            state.phase === "move" || state.phase === "pass") return;
+        if (state.phase === "pick") { foundCivilization(id); return; }
+        var t = state.territories[id];
+
+        if (state.moveMode && state.selected !== null && id !== state.selected) {
+          if (t.owner === PLAYER && NEIGHBOURS[state.selected].indexOf(id) !== -1) {
+            var from = state.territories[state.selected];
+            var amount = Math.max(1, Math.floor(from.troops / 2));
+            if (from.troops - amount < 1) amount = from.troops - 1;
+            from.troops -= amount;
+            t.troops += amount;
+            state.message = "Moved " + amount + " troops to " + landLabel(id) + ".";
+            state.selected = id;
+            state.moveMode = false;
+            sfx("place");
+          } else {
+            state.message = "Pick your own neighbour land.";
+            state.moveMode = false;
+          }
+          render();
+          return;
+        }
+
+        if (t.owner === PLAYER) {
+          state.selected = id;
+          state.battle = null;
+          state.fighterA = null; state.fighterD = null;
+          state.message = landLabel(id) + " is yours. Army " + t.troops + ". Build, or tap yellow land to attack.";
+          render();
+          return;
+        }
+        /* enemy land */
+        var sel = state.selected;
+        if (sel !== null && state.territories[sel].owner === PLAYER &&
+            NEIGHBOURS[sel].indexOf(id) !== -1) {
+          if (state.territories[sel].troops < requiredArmy(id)) {
+            state.selected = id;
+            state.battle = null;
+            state.message = "Army too small! Need " + requiredArmy(id) +
+              "+, yours is " + state.territories[sel].troops + ". Recruit more troops.";
+            sfx("lose");
+            render();
+            return;
+          }
+          if (state.attacksLeft <= 0) {
+            state.message = "No attacks left. End the year →";
+            render();
+            return;
+          }
+          state.battle = {
+            source: sel, target: id, attacker: PLAYER, defender: t.owner,
+            aDice: [], dDice: [], result: "", rolling: false, counted: false
+          };
+          state.fighterA = sel; state.fighterD = id;
+          state.message = "Battle! Tap Attack!";
+          render();
+          document.getElementById("battlePanel").scrollIntoView({ block: "nearest", behavior: "smooth" });
+          return;
+        }
+        state.selected = id;
+        state.battle = null;
+        state.message = landLabel(id) + " — " + factionName(t.owner) + ", army " + t.troops +
+          " · Needs army " + requiredArmy(id) + "+ next to it.";
+        render();
+      }
+
+      function buildAction(action) {
+        var id = state.selected;
+        if (id === null || state.phase !== "play" || state.busy) return;
+        var t = state.territories[id];
+        if (t.owner !== PLAYER) return;
+        if (action === "move") {
+          state.moveMode = !state.moveMode;
+          state.message = state.moveMode
+            ? "Tap your neighbour land →"
+            : "Move cancelled.";
+          render();
+          return;
+        }
+        var cost = null, done = "";
+        if (action === "recruit" || action === "recruit10") {
+          var amount = action === "recruit10" ? 10 : 5;
+          cost = action === "recruit10" ? { food: 28, gold: 19 } : { food: 15, gold: 10 };
+          if (!canAfford(PLAYER, cost)) return;
+          pay(PLAYER, cost);
+          t.troops = Math.min(99, t.troops + amount);
+          done = "+" + amount + " troops. Army: " + t.troops +
+            (t.troops >= 60 ? " — can take a country!" :
+             t.troops >= 35 ? " — can take a state!" :
+             t.troops >= 15 ? " — can take a county!" : " — can take a city");
+        } else if (action === "capital" && state.capitalOf[PLAYER] !== id &&
+                   t.settlement >= 1 && state.capitalMovedYear !== state.year) {
+          cost = { gold: 80 };
+          if (!canAfford(PLAYER, cost)) return;
+          pay(PLAYER, cost);
+          var oldCap = state.capitalOf[PLAYER];
+          state.capitalOf[PLAYER] = id;
+          state.capitalMovedYear = state.year;
+          done = "New capital: " + landLabel(id) + ". Guard it!";
+          addLog("Year " + state.year + ": " + factionName(PLAYER) + " moved its capital to " +
+            landLabel(id) + ".", PLAYER);
+        } else if (action === "farm" && t.farm < 3) {
+          cost = buildCost({ wood: 20 + t.farm * 25, gold: 10 + t.farm * 15 }, PLAYER);
+          if (!canAfford(PLAYER, cost)) return;
+          pay(PLAYER, cost);
+          t.farm++;
+          done = "Farm level " + t.farm + " built!";
+        } else if (action === "settlement" && t.settlement < 3) {
+          var next = t.settlement + 1;
+          cost = buildCost({ wood: 25 * next, gold: 20 * next, food: 10 * next }, PLAYER);
+          if (!canAfford(PLAYER, cost)) return;
+          pay(PLAYER, cost);
+          t.settlement = next;
+          done = SETTLEMENT_ICON[next] + " " + SETTLEMENTS[next] + " built in " + landLabel(id) + "!";
+          addLog(factionName(PLAYER) + " built a " + SETTLEMENTS[next].toLowerCase() + " in " + LANDS[id].name + ".", PLAYER);
+        } else if (action === "castle" && !t.castle) {
+          cost = buildCost({ gold: 60, wood: 40 }, PLAYER);
+          if (!canAfford(PLAYER, cost)) return;
+          pay(PLAYER, cost);
+          t.castle = true;
+          done = "Castle built!";
+        } else return;
+        state.message = done;
+        sfx("build");
+        render();
+      }
+
+      function research(key) {
+        if (state.phase !== "play" || state.busy) return;
+        var tech = null;
+        TECHS.forEach(function (x) { if (x.key === key) tech = x; });
+        var me = state.factions[PLAYER];
+        var level = me.tech[key];
+        if (level >= tech.levels.length - 1) return;
+        var cost = tech.costs[level + 1];
+        if (!canAfford(PLAYER, cost)) return;
+        pay(PLAYER, cost);
+        me.tech[key]++;
+        state.message = tech.levels[level + 1] + " — " + tech.blurb;
+        addLog("Year " + state.year + ": " + factionName(PLAYER) + " researched " + tech.levels[level + 1] + ".", PLAYER);
+        sfx("research");
+        render();
+      }
+
+      async function playerAttack(blitz) {
+        var b = state.battle;
+        if (!b || state.busy) return;
+        if (!b.counted) {
+          if (state.attacksLeft <= 0) return;
+          state.attacksLeft--;
+          b.counted = true;
+        }
+        var id = gameId;
+        state.busy = true;
+        render();
+        do {
+          var src = state.territories[b.source];
+          if (src.troops < requiredArmy(b.target)) break;
+          b.rolling = true;
+          sfx("dice");
+          render();
+          await wait(320);
+          if (id !== gameId) return;
+          var res = performRoll(b.source, b.target);
+          b.aDice = res.aDice; b.dDice = res.dDice; b.rolling = false;
+          b.result = describeRoll(res, b.target);
+          if (res.captured) {
+            sfx("capture");
+            if (res.powerup) {
+              sfx("powerup");
+              addLog("Power-up on " + landLabel(b.target) + ": " + res.powerup.text, PLAYER);
+              showPowerupPop(b.target, res.powerup);
+            }
+            addLog("Year " + state.year + ": " + factionName(PLAYER) + " took " + landLabel(b.target) +
+              " from " + factionName(res.defender) + ".", PLAYER);
+            var maxMove = src.troops - 1;
+            state.pendingMove = {
+              source: b.source, target: b.target,
+              min: Math.min(res.aDice.length, maxMove), max: maxMove,
+              value: Math.max(Math.min(res.aDice.length, maxMove), Math.min(maxMove, Math.ceil(src.troops / 2))),
+              powerupText: res.powerup ? res.powerup.text : ""
+            };
+            state.phase = "move";
+            state.message = "You took " + landLabel(b.target) + "!" +
+              (res.powerup ? " Power-up: " + res.powerup.text : "") + " Pick troops to move in.";
+            state.busy = false;
+            render();
+            return;
+          }
+          if (res.dLoss > res.aLoss) sfx("win");
+          else if (res.aLoss > res.dLoss) sfx("lose");
+          if (src.troops < requiredArmy(b.target)) {
+            b.result += " Army too small now (" + src.troops + " < " + requiredArmy(b.target) + "). Recruit more.";
+            break;
+          }
+          render();
+          if (blitz) await wait(420);
+          if (id !== gameId) return;
+        } while (blitz);
+        state.busy = false;
+        render();
+      }
+
+      function confirmMove() {
+        var pm = state.pendingMove;
+        if (!pm) return;
+        state.territories[pm.target].troops = pm.value;
+        state.territories[pm.source].troops -= pm.value;
+        state.pendingMove = null;
+        state.battle = null;
+        state.fighterA = null; state.fighterD = null;
+        state.phase = "play";
+        state.selected = pm.target;
+        state.message = landLabel(pm.target) + " is yours! Land: " + landsOf(PLAYER) + "/" + TOTAL +
+          (pm.powerupText ? " · Power-up: " + pm.powerupText : "");
+        render();
+        checkGameEnd();
+      }
+      function closeBattle() {
+        if (state.busy) return;
+        state.battle = null;
+        state.fighterA = null; state.fighterD = null;
+        state.message = "Build, attack, or end the year →";
+        render();
+      }
+
+      /* ================= AI years ================= */
+      function aiBorderLands(f) {
+        var out = [];
+        state.territories.forEach(function (t, i) {
+          if (t.owner !== f) return;
+          if (NEIGHBOURS[i].some(function (n) { return state.territories[n].owner !== f; })) out.push(i);
+        });
+        return out;
+      }
+      function aiTakeYear(f) {
+        var diff = DIFFICULTY[state.difficulty];
+        var me = state.factions[f];
+        var inc = incomeOf(f);
+        me.food = Math.max(0, me.food + Math.round(inc.food * diff.aiIncome));
+        me.gold += Math.round(inc.gold * diff.aiIncome);
+        me.wood += Math.round(inc.wood * diff.aiIncome);
+
+        /* research sometimes */
+        TECHS.forEach(function (tech) {
+          var level = me.tech[tech.key];
+          if (level < tech.levels.length - 1 && Math.random() < 0.4) {
+            var cost = tech.costs[level + 1];
+            if (canAfford(f, cost)) {
+              pay(f, cost);
+              me.tech[tech.key]++;
+              addLog(factionName(f) + " researched " + tech.levels[level + 1] + ".", f);
+            }
+          }
+        });
+        /* build a little */
+        var mine = [];
+        state.territories.forEach(function (t, i) { if (t.owner === f) mine.push(i); });
+        for (var bIdx = 0; bIdx < 3 && mine.length; bIdx++) {
+          var spot = mine[Math.floor(Math.random() * mine.length)];
+          var st = state.territories[spot];
+          if (st.farm < 3 && canAfford(f, { wood: 25, gold: 15 })) {
+            pay(f, { wood: 25, gold: 15 }); st.farm++;
+          } else if (st.settlement < 3 && canAfford(f, { wood: 50, gold: 45, food: 25 })) {
+            pay(f, { wood: 50, gold: 45, food: 25 }); st.settlement++;
+          }
+        }
+        /* recruit on the border */
+        var border = aiBorderLands(f);
+        var recruits = Math.min(30, 5 + Math.floor(landsOf(f) / 3));
+        while (recruits > 0 && border.length && canAfford(f, { food: 3, gold: 2 })) {
+          pay(f, { food: 3, gold: 2 });
+          /* sometimes build one BIG army (needed for states/countries),
+             sometimes shore up the weakest border */
+          var spot2 = border[0];
+          var buildBig = Math.random() < 0.55;
+          border.forEach(function (i) {
+            if (buildBig ? state.territories[i].troops > state.territories[spot2].troops
+                         : state.territories[i].troops < state.territories[spot2].troops) spot2 = i;
+          });
+          state.territories[spot2].troops = Math.min(99, state.territories[spot2].troops + 1);
+          recruits--;
+        }
+        /* attack */
+        var attacks = Math.min(14, diff.aiAttacks + Math.floor(landsOf(f) / 14));
+        var captured = 0, hurtPlayer = 0;
+        for (var a = 0; a < attacks; a++) {
+          var best = null, bestScore = -Infinity;
+          state.territories.forEach(function (t, i) {
+            if (t.owner !== f || t.troops < 4) return;
+            NEIGHBOURS[i].forEach(function (n) {
+              var target = state.territories[n];
+              if (target.owner === f) return;
+              if (t.troops < requiredArmy(n)) return;  /* bigger army = bigger places */
+              var edge = t.troops - target.troops + weaponBonus(f) * 3 - weaponBonus(target.owner) * 3;
+              if (edge < 2) return;
+              var score = edge + Math.random() * 4 + (target.owner === NATIVE ? 2 : 0);
+              if (state.difficulty === "hard" && target.owner === PLAYER) score += 3;
+              if (state.difficulty === "easy" && target.owner === PLAYER) score -= 4;
+              if (score > bestScore) { bestScore = score; best = { source: i, target: n }; }
+            });
+          });
+          if (!best) break;
+          var guard = 0;
+          while (state.territories[best.source].troops >= requiredArmy(best.target) &&
+                 state.territories[best.target].owner !== f && guard++ < 14) {
+            var res = performRoll(best.source, best.target);
+            if (res.captured) {
+              var src = state.territories[best.source];
+              var moveIn = Math.max(1, Math.min(src.troops - 1, Math.ceil(src.troops / 2)));
+              state.territories[best.target].troops = moveIn;
+              src.troops -= moveIn;
+              captured++;
+              if (res.defender === PLAYER) hurtPlayer++;
+            }
+          }
+          if (landsOf(PLAYER) === 0) break;
+        }
+        return { captured: captured, hurtPlayer: hurtPlayer };
+      }
+
+      /* ===== Online turns: pass device or send a turn code ===== */
+      function enterPass(nextIdx) {
+        state.pendingNextIdx = nextIdx;
+        state.phase = "pass";
+        state.battle = null;
+        state.fighterA = null; state.fighterD = null;
+        state.statusFaction = PLAYER;
+        state.message = "Done! Next: " + state.humanNames[nextIdx];
+        document.getElementById("passMsg").textContent = "";
+        render();
+        document.getElementById("passPanel").scrollIntoView({ block: "nearest", behavior: "smooth" });
+      }
+      function swapToNextPlayer() {
+        var nextIdx = state.pendingNextIdx;
+        if (nextIdx === null || nextIdx === undefined) return;
+        var nextName = state.humanNames[nextIdx];
+        var k = state.factionNames.indexOf(nextName);
+        if (k <= 0) { /* already you, or name not found: just start the turn */
+          state.currentHumanIdx = nextIdx;
+          state.pendingNextIdx = null;
+          state.phase = "play";
+          state.attacksLeft = attacksPerYear(PLAYER);
+          render();
+          return;
+        }
+        state.factionNames[PLAYER] = factionName(PLAYER);
+        state.factionStats[PLAYER] = state.stats;
+        state.territories.forEach(function (t) {
+          if (t.owner === PLAYER) t.owner = k;
+          else if (t.owner === k) t.owner = PLAYER;
+        });
+        var tmp;
+        tmp = state.capitalOf[PLAYER]; state.capitalOf[PLAYER] = state.capitalOf[k]; state.capitalOf[k] = tmp;
+        tmp = state.factions[PLAYER]; state.factions[PLAYER] = state.factions[k]; state.factions[k] = tmp;
+        tmp = state.factionNames[PLAYER]; state.factionNames[PLAYER] = state.factionNames[k]; state.factionNames[k] = tmp;
+        tmp = state.factionStats[PLAYER]; state.factionStats[PLAYER] = state.factionStats[k]; state.factionStats[k] = tmp;
+        state.stats = state.factionStats[PLAYER];
+        document.getElementById("nationName").value = state.factionNames[PLAYER];
+        state.currentHumanIdx = nextIdx;
+        state.pendingNextIdx = null;
+        state.phase = "play";
+        state.battle = null; state.pendingMove = null; state.moveMode = false;
+        state.fighterA = null; state.fighterD = null;
+        state.selected = state.capitalOf[PLAYER] >= 0 ? state.capitalOf[PLAYER] : null;
+        state.attacksLeft = attacksPerYear(PLAYER);
+        state.statusFaction = PLAYER;
+        state.capitalAlert = "";
+        state.message = nextName + ", your turn! Money " +
+          money(state.factions[PLAYER].gold) + " · " + seasonLeftText();
+        addLog("Year " + state.year + ": " + nextName + "'s turn.", PLAYER);
+        if (state.selected !== null) centreOnLand(state.selected, 1150);
+        sfx("place");
+        render();
+      }
+      function seasonWinnerText() {
+        var leader = moneyLeader();
+        return leader ? "Season " + (state.seasonNumber || 1) + " winner: " + leader.name +
+          " with " + money(leader.gold) + " and " + leader.lands + " places!" : "";
+      }
+      function checkSeasonExpiry() {
+        if (!state || state.mode !== "online" || !state.seasonStart) return false;
+        if (Date.now() < seasonEndsAt()) return false;
+        var winner = state.phase === "pick" ? "" : seasonWinnerText();
+        var nextSeason = (state.seasonNumber || 1) + 1;
+        var names = state.humanNames && state.humanNames.length > 1 ? state.humanNames.slice() : null;
+        newGame("online");
+        state.seasonNumber = nextSeason;
+        state.seasonStart = Date.now();
+        if (names) {
+          document.getElementById("playerCount").value = String(Math.min(4, names.length));
+          syncOnlineSetupInputs();
+          for (var i = 2; i <= names.length; i++) {
+            document.getElementById("friendName" + i).value = names[i - 1];
+          }
+        }
+        state.message = (winner ? winner + " " : "") +
+          "New season! Pick a place. Most money wins.";
+        addLog(state.message, NATIVE);
+        render();
+        return true;
+      }
+
+      async function endYear() {
+        if (checkSeasonExpiry()) return;
+        var online = state.mode === "online" && state.humanNames.length > 1;
+        if (online && state.currentHumanIdx < state.humanNames.length - 1) {
+          /* not the last real player: just pass the turn */
+          state.capitalAlert = "";
+          enterPass(state.currentHumanIdx + 1);
+          return;
+        }
+        var id = gameId;
+        state.phase = "ai";
+        state.battle = null;
+        state.fighterA = null; state.fighterD = null;
+        state.moveMode = false;
+        render();
+        for (var f = 1; f <= 5; f++) {
+          if (id !== gameId) return;
+          if (isHumanFaction(f)) continue;  /* real players move themselves */
+          if (landsOf(f) === 0) continue;
+          if (!online && landsOf(PLAYER) === 0) continue;
+          state.statusFaction = f;
+          state.message = factionName(f) + " moving…";
+          render();
+          await wait(420);
+          if (id !== gameId) return;
+          var result = aiTakeYear(f);
+          if (result.captured) {
+            addLog("Year " + state.year + ": " + factionName(f) + " took " + result.captured +
+              (result.captured === 1 ? " place" : " places") +
+              (result.hurtPlayer ? " — including " + result.hurtPlayer + " of yours!" : "."), f);
+            if (result.hurtPlayer) sfx("lose");
+          }
+          render();
+          await wait(420);
+          if (id !== gameId) return;
+        }
+        if (checkGameEnd()) return;
+        if (checkSeasonExpiry()) return;
+
+        /* natives slowly strengthen; their weapons improve over centuries */
+        state.year++;
+        if (state.year % 5 === 0) {
+          var grew = 0;
+          state.territories.forEach(function (t) {
+            if (t.owner === NATIVE && t.troops < 20 && Math.random() < 0.35) { t.troops++; grew++; }
+          });
+          if (grew) addLog("Native peoples got stronger.", NATIVE);
+        }
+        if (state.year === 1150 || state.year === 1350 || state.year === 1550) {
+          state.nativeWeapons = Math.min(3, state.nativeWeapons + 1);
+          addLog("Native weapons got stronger.", NATIVE);
+        }
+
+        if (online) {
+          /* every real player collects income at the same time */
+          for (var h = 0; h < state.humanNames.length; h++) {
+            if (landsOf(h) === 0) continue;
+            var hInc = incomeOf(h);
+            state.factions[h].food = Math.max(0, state.factions[h].food + hInc.food);
+            state.factions[h].gold += hInc.gold;
+            state.factions[h].wood += hInc.wood;
+          }
+          var leader2 = moneyLeader();
+          addLog("Money leader: " + (leader2 ? leader2.name + " (" + money(leader2.gold) + ")" : "—"), PLAYER);
+          sfx("place");
+          enterPass(0);
+          return;
+        }
+
+        /* your new year (single player) */
+        var inc = incomeOf(PLAYER);
+        var me = state.factions[PLAYER];
+        me.food = Math.max(0, me.food + inc.food);
+        me.gold += inc.gold;
+        me.wood += inc.wood;
+        state.attacksLeft = attacksPerYear(PLAYER);
+        state.phase = "play";
+        state.statusFaction = PLAYER;
+        state.message = "Year " + state.year + " · +" + money(inc.gold) + " · " +
+          state.attacksLeft + " attacks";
+        if (inc.food < 0) state.message += " · Warning: build more farms";
+        addLog("Year " + state.year + ": +" + money(inc.gold), PLAYER);
+        sfx("place");
+        render();
+        checkGameEnd();
+      }
+
+      function checkGameEnd() {
+        var quarter = Math.ceil(TOTAL / 4);
+        if (state.mode !== "online" && state.phase !== "pick" &&
+            landsOf(PLAYER) >= quarter && state.factions[PLAYER].gold >= WIN_MONEY_GOLD) {
+          state.phase = "over";
+          state.statusFaction = PLAYER;
+          state.message = "You win! 1/4 map + $10M";
+          document.getElementById("endEmblem").innerHTML = icon("trophy");
+          document.getElementById("endTitle").textContent = "You win!";
+          document.getElementById("endText").textContent =
+            landsOf(PLAYER) + " places · " + money(state.factions[PLAYER].gold) +
+            " · Year " + state.year + ". Legend!";
+          document.getElementById("endOverlay").hidden = false;
+          sfx("capture");
+          wholeWorld();
+          render();
+          return true;
+        }
+        if (landsOf(PLAYER) === 0 && state.phase !== "pick" && state.phase !== "pass") {
+          state.phase = "over";
+          state.message = "Wiped out. Game over.";
+          document.getElementById("endEmblem").innerHTML = icon("skull");
+          document.getElementById("endTitle").textContent = "Wiped out!";
+          document.getElementById("endText").textContent =
+            "Year " + state.year + " · " + state.stats.captured + " taken. Try again — guard your capital.";
+          document.getElementById("endOverlay").hidden = false;
+          sfx("lose");
+          render();
+          return true;
+        }
+        return false;
+      }
+
+      /* ================= Save / load / turn codes ================= */
+      function serialize(kind, pendingOverride) {
+        return JSON.stringify({
+          v: 3, kind: kind || "save", mode: state.mode,
+          year: state.year, difficulty: state.difficulty,
+          nation: document.getElementById("nationName").value,
+          nativeWeapons: state.nativeWeapons, attacksLeft: state.attacksLeft,
+          capitalOf: state.capitalOf, stats: state.stats,
+          factionStats: state.factionStats, factionNames: state.factionNames,
+          humanNames: state.humanNames, currentHumanIdx: state.currentHumanIdx,
+          pendingNextIdx: pendingOverride !== undefined ? pendingOverride : state.pendingNextIdx,
+          seasonStart: state.seasonStart, seasonNumber: state.seasonNumber,
+          capitalMovedYear: state.capitalMovedYear,
+          factions: state.factions,
+          territories: state.territories.map(function (t) {
+            return [t.owner, t.troops, t.farm, t.settlement, t.castle ? 1 : 0];
+          })
+        });
+      }
+      function saveCode(kind, pendingOverride) {
+        return btoa(unescape(encodeURIComponent(serialize(kind, pendingOverride))));
+      }
+      function loadCode(code) {
+        var data = JSON.parse(decodeURIComponent(escape(atob(code.trim()))));
+        if (!data || [1, 2, 3].indexOf(data.v) === -1 || !Array.isArray(data.territories)) {
+          throw new Error("bad save");
+        }
+        if (data.territories.length !== TOTAL) throw new Error("old-map");
+        gameId++;
+        currentMode = data.mode === "online" ? "online" : "single";
+        state = freshState(data.difficulty || "normal", currentMode);
+        state.year = data.year;
+        state.nativeWeapons = data.nativeWeapons || 0;
+        state.attacksLeft = data.attacksLeft;
+        state.capitalOf = data.capitalOf;
+        state.stats = data.stats;
+        state.factions = data.factions;
+        if (Array.isArray(data.factionNames)) {
+          state.factionNames = state.factionNames.map(function (def, i) {
+            return typeof data.factionNames[i] === "string" && data.factionNames[i].trim()
+              ? data.factionNames[i].slice(0, 22) : def;
+          });
+        }
+        if (data.factionStats) state.factionStats = data.factionStats;
+        state.factionStats[PLAYER] = state.stats;
+        if (Array.isArray(data.humanNames) && data.humanNames.length) {
+          state.humanNames = data.humanNames.slice(0, 4).map(function (n, i) {
+            return typeof n === "string" && n.trim() ? n.slice(0, 22) : "Player " + (i + 1) + " Nation";
+          });
+        }
+        state.currentHumanIdx = data.currentHumanIdx || 0;
+        state.pendingNextIdx = data.pendingNextIdx;
+        state.seasonStart = data.seasonStart || (currentMode === "online" ? Date.now() : 0);
+        state.seasonNumber = data.seasonNumber || 1;
+        state.capitalMovedYear = data.capitalMovedYear || 0;
+        state.territories = data.territories.map(function (a) {
+          return { owner: a[0], troops: a[1], farm: a[2], settlement: a[3], castle: !!a[4] };
+        });
+        state.phase = "play";
+        state.selected = state.capitalOf[PLAYER];
+        state.statusFaction = PLAYER;
+        document.getElementById("nationName").value = data.nation || "Blue Nation";
+        document.getElementById("difficulty").value = state.difficulty;
+        document.getElementById("endOverlay").hidden = true;
+        document.getElementById("log").innerHTML = "";
+        showGameScreen();
+        if (currentMode === "online" && checkSeasonExpiry()) return;
+        if (data.kind === "turn" && state.pendingNextIdx !== null &&
+            state.pendingNextIdx !== undefined && state.humanNames.length > 1) {
+          addLog("Turn code loaded — passing the turn.", PLAYER);
+          swapToNextPlayer();
+          return;
+        }
+        if (state.pendingNextIdx !== null && state.pendingNextIdx !== undefined &&
+            currentMode === "online" && state.humanNames.length > 1) {
+          enterPass(state.pendingNextIdx);
+          return;
+        }
+        state.message = "Loaded! Year " + state.year + " · Land " + landsOf(PLAYER) + "/" + TOTAL;
+        addLog("Game loaded in the year " + state.year + ".", PLAYER);
+        if (state.selected !== null && state.selected !== undefined && state.selected >= 0) {
+          centreOnLand(state.selected, 1400);
+        }
+        render();
+      }
+
+      /* ================= New game / modes / menu ================= */
+      function freshState(difficulty, mode) {
+        var diff = DIFFICULTY[difficulty] || DIFFICULTY.normal;
+        return {
+          mode: mode || "single",
+          territories: LANDS.map(function (land) {
+            var base = 3 + Math.floor(seeded(land.row, land.col, 7) * 5);
+            if (land.terrain === "mountains") base += 3;
+            if (land.terrain === "forest") base += 1;
+            var village = seeded(land.row, land.col, 9) < 0.16 ? 1 : 0;
+            var tierBonus = land.tier === "country" ? 38 : land.tier === "state" ? 20 :
+                            land.tier === "county" ? 5 : 0;
+            return {
+              owner: NATIVE,
+              troops: Math.max(2, Math.round((base + village * 3 + tierBonus) * diff.nativeTroops)),
+              farm: seeded(land.row, land.col, 11) < 0.22 ? 1 : 0,
+              settlement: village,
+              castle: false
+            };
+          }),
+          factions: [0,1,2,3,4,5,6].map(function () {
+            return { food: 140, gold: 120, wood: 100, tech: { tools: 0, farming: 0, weapons: 0 } };
+          }),
+          factionNames: FACTIONS.map(function (f) { return f.name; }),
+          factionStats: [0,1,2,3,4,5,6].map(function () { return { captured: 0, won: 0, lost: 0 }; }),
+          humanNames: [document.getElementById("nationName").value.trim() || "Blue Nation"],
+          currentHumanIdx: 0, pendingNextIdx: null,
+          seasonStart: mode === "online" ? Date.now() : 0, seasonNumber: 1,
+          capitalOf: [-1,-1,-1,-1,-1,-1,-1], capitalMovedYear: 0, capitalAlert: "",
+          year: 1000, phase: "pick", selected: null, battle: null, pendingMove: null,
+          fighterA: null, fighterD: null, busy: false, moveMode: false,
+          attacksLeft: 0, nativeWeapons: 0, statusFaction: PLAYER,
+          message: "", difficulty: difficulty,
+          stats: { captured: 0, won: 0, lost: 0 }
+        };
+      }
+      function newGame(mode) {
+        mode = mode || currentMode;
+        currentMode = mode;
+        gameId++;
+        var keepSeason = state && state.mode === "online" && mode === "online"
+          ? { start: state.seasonStart, number: state.seasonNumber } : null;
+        state = freshState(document.getElementById("difficulty").value, mode);
+        if (keepSeason && keepSeason.start && Date.now() < keepSeason.start + SEASON_MS) {
+          state.seasonStart = keepSeason.start;
+          state.seasonNumber = keepSeason.number || 1;
+        }
+        state.factionStats[PLAYER] = state.stats;
+        state.message = mode === "online"
+          ? "Online · " + seasonLeftText() + " · Most money wins · Tap a place"
+          : "Single Player · Tap a place · Win: 1/4 map + $10M";
+        document.getElementById("log").innerHTML = "";
+        document.getElementById("endOverlay").hidden = true;
+        addLog(mode === "online" ? "Online starts. Most money wins." : "Year 1000. Pick a place.", NATIVE);
+        snapshots[mode] = captureSnapshot();
+        wholeWorld();
+        render();
+      }
+      function captureSnapshot() {
+        return {
+          state: state,
+          logEntries: Array.prototype.map.call(
+            document.querySelectorAll("#log li"), function (li) {
+              var spans = li.querySelectorAll("span");
+              return {
+                text: spans[1] ? spans[1].textContent : li.textContent,
+                color: spans[0] ? spans[0].style.background : ""
+              };
+            }),
+          nationName: document.getElementById("nationName").value,
+          difficulty: document.getElementById("difficulty").value,
+          view: { x: view.x, y: view.y, w: view.w }
+        };
+      }
+      function restoreSnapshot(snap) {
+        gameId++;
+        state = snap.state;
+        currentMode = state.mode;
+        var logEl = document.getElementById("log");
+        logEl.innerHTML = "";
+        (snap.logEntries || []).forEach(function (entry) {
+          var li = document.createElement("li");
+          var dot = document.createElement("span");
+          dot.className = "dot";
+          dot.style.background = /^#[0-9a-f]{6}$/i.test(entry.color || "") ? entry.color : "#999999";
+          var text = document.createElement("span");
+          text.textContent = entry.text || "";
+          li.appendChild(dot);
+          li.appendChild(text);
+          logEl.appendChild(li);
+        });
+        document.getElementById("nationName").value = snap.nationName;
+        document.getElementById("difficulty").value = snap.difficulty;
+        document.getElementById("endOverlay").hidden = state.phase !== "over";
+        view.x = snap.view.x; view.y = snap.view.y; view.w = snap.view.w;
+        state.busy = false;
+        if (state.phase === "ai") state.phase = "play";
+      }
+      function progressText(mode) {
+        var snap = snapshots[mode];
+        if (!snap || !snap.state || snap.state.phase === "pick") {
+          return "";
+        }
+        var st = snap.state;
+        var lands = 0;
+        st.territories.forEach(function (t) { if (t.owner === PLAYER) lands++; });
+        if (mode === "online") {
+          var left = st.seasonStart ? Math.max(0, st.seasonStart + SEASON_MS - Date.now()) : 0;
+          var days = Math.floor(left / 86400000), hours = Math.floor((left % 86400000) / 3600000);
+          return "Continue · Year " + st.year + " · " + lands + " places · " +
+            money(st.factions[PLAYER].gold) + " · " +
+            (left > 0 ? days + "d " + hours + "h left" : "season over");
+        }
+        return "Continue · Year " + st.year + " · " + lands + "/" + Math.ceil(TOTAL / 4) +
+          " · " + money(st.factions[PLAYER].gold) + " / $10M";
+      }
+      function showMenu() {
+        hideHowto();
+        if (state) snapshots[currentMode] = captureSnapshot();
+        document.getElementById("singleProgress").textContent = progressText("single");
+        document.getElementById("onlineProgress").textContent = progressText("online");
+        document.getElementById("menuScreen").hidden = false;
+        document.getElementById("gameScreen").hidden = true;
+        window.scrollTo(0, 0);
+      }
+      function showGameScreen() {
+        document.getElementById("menuScreen").hidden = true;
+        document.getElementById("gameScreen").hidden = false;
+        requestAnimationFrame(function () { applyView(); });
+      }
+      function showHowto(mode) {
+        var steps = mode === "online"
+          ? [["star", "Tap a place to start. That's your capital."],
+             ["house", "Build farms + towns. Get money."],
+             ["swords", "Grow your army. Attack yellow land."],
+             ["chest", "Taking land can spawn a power-up!"],
+             ["letter", "Done your year? Send friend the turn code."],
+             ["trophy", "1 week. Most money wins!"]]
+          : [["star", "Tap a place to start. That's your capital."],
+             ["house", "Build farms + towns. Get money."],
+             ["swords", "Grow your army. Attack yellow land."],
+             ["chest", "Taking land can spawn a power-up!"],
+             ["trophy", "Win: 1/4 of the map + $10,000,000"]];
+        var emblem = document.getElementById("howtoEmblem");
+        emblem.innerHTML = icon(mode === "online" ? "globe" : "shield");
+        emblem.className = "emblem howto-emblem" + (mode === "online" ? "" : " blue");
+        document.getElementById("howtoTitle").textContent =
+          (mode === "online" ? "Online" : "Single Player") + " — How to play";
+        document.getElementById("howtoSteps").innerHTML = steps.map(function (step) {
+          return "<li>" + icon(step[0]) + " " + step[1] + "</li>";
+        }).join("");
+        document.getElementById("howtoOverlay").hidden = false;
+        document.getElementById("howtoPlayBtn").focus();
+      }
+      function hideHowto() { document.getElementById("howtoOverlay").hidden = true; }
+      document.getElementById("howtoPlayBtn").addEventListener("click", hideHowto);
+      document.addEventListener("keydown", function (ev) {
+        if (ev.key === "Escape") hideHowto();
+      });
+
+      function chooseMode(mode) {
+        if (state && currentMode !== mode) snapshots[currentMode] = captureSnapshot();
+        var applyNation = function () {
+          if (account.nation && state && state.phase === "pick") {
+            document.getElementById("nationName").value = account.nation;
+            state.humanNames[0] = account.nation;
+            state.factionNames[PLAYER] = account.nation;
+          }
+        };
+        if (snapshots[mode]) {
+          restoreSnapshot(snapshots[mode]);
+          showGameScreen();
+          if (mode === "online" && checkSeasonExpiry()) { showHowto(mode); return; }
+          applyNation();
+          render();
+          requestAnimationFrame(function () { applyView(); });
+        } else {
+          showGameScreen();
+          newGame(mode);
+          applyNation();
+          render();
+        }
+        window.scrollTo(0, 0);
+        showHowto(mode);
+      }
+      function syncOnlineSetupInputs() {
+        var count = parseInt(document.getElementById("playerCount").value, 10) || 2;
+        document.getElementById("friendRow2").hidden = count < 2;
+        document.getElementById("friendRow3").hidden = count < 3;
+        document.getElementById("friendRow4").hidden = count < 4;
+      }
+
+      function primaryAction() {
+        if (!state || state.busy) return;
+        if (state.phase === "play") endYear();
+        else if (state.phase === "pass") swapToNextPlayer();
+        else if (state.phase === "over") newGame(currentMode);
+      }
+
+      /* ================= Wire up ================= */
+      document.querySelectorAll(".primary-action").forEach(function (btn) {
+        btn.addEventListener("click", primaryAction);
+      });
+      document.getElementById("attackBtn").addEventListener("click", function () { playerAttack(false); });
+      document.getElementById("blitzBtn").addEventListener("click", function () { playerAttack(true); });
+      document.getElementById("closeBattleBtn").addEventListener("click", closeBattle);
+      document.getElementById("confirmMoveBtn").addEventListener("click", confirmMove);
+      document.getElementById("moveSlider").addEventListener("input", function (ev) {
+        if (!state.pendingMove) return;
+        state.pendingMove.value = parseInt(ev.target.value, 10);
+        document.getElementById("moveNum").textContent = state.pendingMove.value;
+      });
+      document.getElementById("playAgainBtn").addEventListener("click", function () { newGame(currentMode); });
+      document.getElementById("nationName").addEventListener("input", render);
+      document.querySelectorAll("[data-start]").forEach(function (btn) {
+        btn.addEventListener("click", function () {
+          if (!state || state.phase !== "pick") return;
+          var key = btn.dataset.start;
+          if (key === "random") {
+            foundCivilization(Math.floor(Math.random() * TOTAL));
+          } else {
+            foundCivilization(nearestLand(START_SPOTS[key][0], START_SPOTS[key][1]));
+          }
+        });
+      });
+      document.getElementById("zoomInBtn").addEventListener("click", function () { zoomAt(0.65); });
+      document.getElementById("zoomOutBtn").addEventListener("click", function () { zoomAt(1.55); });
+      document.getElementById("zoomHomeBtn").addEventListener("click", wholeWorld);
+      document.getElementById("zoomMineBtn").addEventListener("click", function () {
+        if (state && state.capitalOf[PLAYER] >= 0) centreOnLand(state.capitalOf[PLAYER], 1150);
+        else if (state && state.selected !== null) centreOnLand(state.selected, 1150);
+        else wholeWorld();
+      });
+
+      var newGameArmed = false, newGameTimer = null;
+      document.getElementById("newGameBtn").addEventListener("click", function (ev) {
+        if (!newGameArmed && state && state.phase !== "pick") {
+          newGameArmed = true;
+          ev.target.textContent = "Tap again to restart";
+          newGameTimer = setTimeout(function () {
+            newGameArmed = false; ev.target.textContent = "New game";
+          }, 3000);
+          return;
+        }
+        clearTimeout(newGameTimer);
+        newGameArmed = false;
+        ev.target.textContent = "New game";
+        newGame();
+      });
+      document.getElementById("difficulty").addEventListener("change", function () {
+        if (state.phase === "pick") { newGame(); return; }
+        state.message = "Difficulty: " + this.value + " (next game)";
+        render();
+      });
+      document.getElementById("soundBtn").addEventListener("click", function (ev) {
+        soundOn = !soundOn;
+        ev.target.textContent = "Sound: " + (soundOn ? "On" : "Off");
+        if (soundOn) sfx("place");
+      });
+      document.getElementById("speedBtn").addEventListener("click", function (ev) {
+        fastAI = !fastAI;
+        ev.target.textContent = "Speed: " + (fastAI ? "Fast" : "Normal");
+      });
+
+      document.getElementById("copySaveBtn").addEventListener("click", function () {
+        var msg = document.getElementById("saveMsg");
+        if (state.phase === "pick") { msg.textContent = "Pick a place first."; return; }
+        var code = saveCode();
+        var box = document.getElementById("saveBox");
+        box.value = code;
+        box.select();
+        function done() { msg.textContent = "Save copied! Keep it safe."; }
+        if (navigator.clipboard && navigator.clipboard.writeText) {
+          navigator.clipboard.writeText(code).then(done, function () {
+            msg.textContent = "Copy the code in the box ↑";
+          });
+        } else {
+          msg.textContent = "Copy the code in the box ↑";
+        }
+      });
+      document.getElementById("downloadSaveBtn").addEventListener("click", function () {
+        var msg = document.getElementById("saveMsg");
+        if (state.phase === "pick") { msg.textContent = "Pick a place first."; return; }
+        var blob = new Blob([saveCode()], { type: "text/plain" });
+        var url = URL.createObjectURL(blob);
+        var a = document.createElement("a");
+        a.href = url;
+        a.download = "territory-game-year-" + state.year + ".txt";
+        document.body.appendChild(a);
+        a.click();
+        a.remove();
+        setTimeout(function () { URL.revokeObjectURL(url); }, 2000);
+        msg.textContent = "Downloaded.";
+      });
+      document.getElementById("loadSaveBtn").addEventListener("click", function () {
+        var msg = document.getElementById("saveMsg");
+        try {
+          loadCode(document.getElementById("saveBox").value);
+          msg.textContent = "Loaded! Year " + state.year;
+        } catch (e) {
+          msg.textContent = e.message === "old-map"
+            ? "Old save — the map has fewer spaces now. Start a new game."
+            : "Bad code. Paste the whole code.";
+        }
+      });
+
+      /* ===== Menu / modes / account ===== */
+      document.getElementById("playSingleBtn").addEventListener("click", function () { chooseMode("single"); });
+      document.getElementById("playOnlineBtn").addEventListener("click", function () { chooseMode("online"); });
+      document.getElementById("backMenuBtn").addEventListener("click", function () {
+        if (state && (state.busy || state.phase === "ai")) {
+          state.message = "Wait… then tap ← Menu.";
+          render();
+          return;
+        }
+        showMenu();
+      });
+      document.getElementById("playerCount").addEventListener("change", syncOnlineSetupInputs);
+      document.getElementById("passPlayBtn").addEventListener("click", swapToNextPlayer);
+      document.getElementById("menuLoadTurnBtn").addEventListener("click", function () {
+        var msg = document.getElementById("menuTurnMsg");
+        try {
+          loadCode(document.getElementById("menuTurnCode").value);
+          msg.textContent = "";
+          showHowto("online");
+        } catch (e) {
+          msg.textContent = e.message === "old-map"
+            ? "Old code — the map has fewer spaces now. Start a new game."
+            : "Bad code. Paste the whole code.";
+        }
+      });
+      document.querySelectorAll(".turn-code-btn").forEach(function (btn) {
+        btn.addEventListener("click", function () {
+          var passMsg = document.getElementById("passMsg");
+          var saveMsg = document.getElementById("saveMsg");
+          if (!state || state.mode !== "online" || state.phase === "pick" ||
+              !state.humanNames || state.humanNames.length < 2) {
+            var text = "Turn codes are for Online.";
+            passMsg.textContent = text; saveMsg.textContent = text;
+            return;
+          }
+          var nextIdx = state.phase === "pass" && state.pendingNextIdx !== null
+            ? state.pendingNextIdx
+            : (state.currentHumanIdx + 1) % state.humanNames.length;
+          var code = saveCode("turn", nextIdx);
+          var box = document.getElementById("saveBox");
+          box.value = code;
+          var doneText = "Copied! Send it to " + state.humanNames[nextIdx] + ".";
+          function done() { passMsg.textContent = doneText; saveMsg.textContent = doneText; }
+          if (navigator.clipboard && navigator.clipboard.writeText) {
+            navigator.clipboard.writeText(code).then(done, function () {
+              passMsg.textContent = "Copy the code in Save / load, send to " + state.humanNames[nextIdx] + ".";
+              saveMsg.textContent = passMsg.textContent;
+              box.select();
+            });
+          } else {
+            passMsg.textContent = "Copy the code in Save / load, send to " + state.humanNames[nextIdx] + ".";
+            saveMsg.textContent = passMsg.textContent;
+            box.select();
+          }
+        });
+      });
+
+      function applyAccountName() {
+        var name = document.getElementById("accountName").value.trim();
+        var nation = document.getElementById("accountNation").value.trim();
+        account.name = name;
+        account.nation = nation || (name ? name + "'s Nation" : "");
+        if (account.nation && state && state.phase === "pick") {
+          document.getElementById("nationName").value = account.nation;
+        }
+      }
+      function supabaseAuth(path, email, password) {
+        return fetch(SUPABASE_URL.replace(/\/$/, "") + "/auth/v1/" + path, {
+          method: "POST",
+          headers: { "Content-Type": "application/json", "apikey": SUPABASE_ANON_KEY },
+          body: JSON.stringify({ email: email, password: password })
+        }).then(function (r) {
+          return r.json().then(function (data) {
+            if (!r.ok) throw new Error(data.msg || data.message || "Sign-in failed");
+            return data;
+          });
+        });
+      }
+      function accountAction(create) {
+        var status = document.getElementById("accountStatus");
+        applyAccountName();
+        var email = document.getElementById("accountEmail").value.trim();
+        var password = document.getElementById("accountPassword").value;
+        if (!SUPABASE_URL || !SUPABASE_ANON_KEY) {
+          account.signedIn = false;
+          status.textContent = "Accounts aren't connected yet. Play as guest. Use save codes.";
+          document.getElementById("accountPassword").value = "";
+          return;
+        }
+        if (!email || !password) {
+          status.textContent = "Type email + password first.";
+          return;
+        }
+        status.textContent = create ? "Creating your account…" : "Signing you in…";
+        supabaseAuth(create ? "signup" : "token?grant_type=password", email, password)
+          .then(function () {
+            account.signedIn = true;
+            if (!account.name) account.name = email.split("@")[0];
+            status.textContent = "Signed in as " + account.name;
+            document.getElementById("accountPassword").value = "";
+          })
+          .catch(function (err) {
+            account.signedIn = false;
+            status.textContent = err.message;
+          });
+      }
+      document.getElementById("signInBtn").addEventListener("click", function () { accountAction(false); });
+      document.getElementById("createAccountBtn").addEventListener("click", function () { accountAction(true); });
+      document.getElementById("guestBtn").addEventListener("click", function () {
+        applyAccountName();
+        account.signedIn = false;
+        document.getElementById("accountStatus").textContent =
+          "Guest" + (account.name ? " " + account.name : "") + " — pick a game ↑";
+        if (state) render();
+      });
+
+      var resizeTimer = null;
+      window.addEventListener("resize", function () {
+        clearTimeout(resizeTimer);
+        resizeTimer = setTimeout(applyView, 120);
+      });
+
+      buildMap();
+      newGame("single");
+      snapshots.online = null;
+      showMenu();
+    </script>
+  </body>
+</html>
